@@ -31,8 +31,8 @@ file offset and never copies weights into its own memory.
 | M2 | Guest build | ggml-base and libllama compile to Wasm without the CPU backend | **done 10 Nov** |
 | M3 | First token | Guest generates text with all graph compute on the host | **done 10 Nov** |
 | M4 | Speed | In-process split within 10% of native generation speed on 0.5B and 1.5B models | **pass 10 Nov** on one laptop (suite 1); repeat on other machines |
-| M5 | Checker | Host rejects malformed requests; replays of the 4 RPC advisories are blocked | **graph checker built 19 Dec**; fuzzing under way; other commands and R1, R8 open |
-| M6 | Containment | Public proof-of-concept files for old GGUF bugs are contained by the sandbox | pending |
+| M5 | Checker | Host rejects malformed requests; replays of the 4 RPC advisories are blocked | **done for graphs 19 Dec**: 0 unsafe of 4,812 fuzzed, vs 827 of 5,400 without; other commands and R1 open |
+| M6 | Containment | Public proof-of-concept files for old GGUF bugs are contained by the sandbox | **started 19 Dec**: architecture + one re-injection demo (host survived); working exploits deliberately not built |
 | M7 | Baselines | Process sandbox, container, whole-engine-in-Wasm measured on the same workloads | pending |
 | M8 | Devices | Lab PCs, Raspberry Pi, laptop GPU | pending |
 
@@ -100,6 +100,15 @@ Stop conditions: M2 not reached after two weeks of effort, or M4 worse than 10%.
 - 19 Dec: fuzzer (`SE_FUZZ`, `eval/run_fuzz.sh`): replays each submitted graph with one field of one tensor changed, under
   AddressSanitizer and UBSan (`./build.sh asan`). Trial of 50: 12 refused by upstream parsing, 37 by the checker, 1 accepted; no
   AddressSanitizer errors. Upstream parses graph messages from unaligned buffers (UBSan alignment reports, suppressed, not ours).
+- 19 Dec: improved checker after fuzzing found 6 more flaws (missing sources, output/input overlap, overwriting a row-index
+  table before it is read, non-zero unused parameter slots switching a kernel). Fixed. Full run: 0 unsafe of 4,812 malformed
+  graphs with the checker; 827 of 5,400 without (725 asserts, 102 memory errors). Figure `paper/figs/fuzz.png`. Checker cost
+  rose to about 220 to 540 us per token with the aliasing checks.
+- 19 Dec: containment (M6). Reversible bug re-injection (`eval/attacks/reinject.py`, restores to git tag se-baseline) plus a
+  malformed-GGUF crafter (`eval/attacks/craft_gguf.py`). For the GGUF integer-overflow family: patched engine rejects it;
+  vulnerable native is stopped by a downstream bounds check; vulnerable parser in the sandbox faults with 0 host memory errors
+  (host survived). Working exploits that bypass the engine's other defences were deliberately not built; see `eval/attacks/RESULTS.md`
+  for the honest scope. Engine restored to baseline after the experiment.
 
 ## Known gaps in the prototype (must be fixed before any claim in the paper)
 

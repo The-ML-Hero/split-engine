@@ -1,0 +1,19 @@
+commit 07283b1a90e1320aae4762c7e03c879043910252
+Author: Georgi Gerganov <ggerganov@gmail.com>
+Date:   Sat Jul 20 17:15:42 2024 +0300
+
+    gguf : handle null name during init (#8587)
+
+diff --git a/ggml/src/ggml.c b/ggml/src/ggml.c
+index 7a39c685b..dbb3a3ebe 100644
+--- a/ggml/src/ggml.c
++++ b/ggml/src/ggml.c
+@@ -21015,7 +21015,7 @@ struct gguf_context * gguf_init_from_file(const char * fname, struct gguf_init_p
+             gguf_tensor_info_sanitize(info);
+ 
+             // make sure there is no duplicated tensor names
+-            for (uint64_t j = 0; j < i; ++j) {
++            for (uint64_t j = 0; j < i && ok; ++j) {
+                 if (strcmp(info->name.data, ctx->infos[j].name.data) == 0) {
+                     fprintf(stderr, "%s: duplicated tensor name %s\n", __func__, info->name.data);
+                     ok = false;

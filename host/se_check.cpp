@@ -149,6 +149,28 @@ bool check_op(ctx_t & c, const ggml_tensor * t) {
     const int ns = n_src(t);
     auto need = [&](bool cond, const char * what) { return cond || fail(c, t, what); };
 
+    // sources fill src[0..ns-1] with no gaps, so every rule below may read them
+    for (int i = 0; i < ns; i++) {
+        if (t->src[i] == nullptr) return fail(c, t, "missing source");
+    }
+    // parameter slots an operation does not use must be zero: kernels read some of them as mode switches
+    {
+        int used = 0;
+        switch (t->op) {
+            case GGML_OP_RMS_NORM: used = 1; break;                 // eps
+            case GGML_OP_SCALE: used = 2; break;                    // scale, bias
+            case GGML_OP_GLU: used = 2; break;                      // variant, swapped
+            case GGML_OP_ROPE: used = 11; break;                    // up to beta_slow; sections and offset must be 0
+            case GGML_OP_FLASH_ATTN_EXT: used = 4; break;           // scale, max_bias, softcap, precision
+            case GGML_OP_PERMUTE: used = 4; break;                  // axes
+            case GGML_OP_VIEW: used = sizeof(size_t) / sizeof(int32_t); break;   // offset
+            default: used = 0; break;
+        }
+        for (int i = used; i < (int) (GGML_MAX_OP_PARAMS / sizeof(int32_t)); i++) {
+            if (t->op_params[i] != 0) return fail(c, t, "unused operation parameter set");
+        }
+    }
+
     // computed tensors get fresh, contiguous memory; only view operations may carry other strides
     if (!is_view_op(t->op) && t->op != GGML_OP_SET_ROWS && t->op != GGML_OP_NONE) {
         if (!need(t->view_src == nullptr, "computed tensor declared as a view")) return false;
@@ -180,12 +202,15 @@ bool check_op(ctx_t & c, const ggml_tensor * t) {
         }
 
         case GGML_OP_SCALE:
-            return need(ns == 1, "wrong number of sources") && need(a->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32, "types") &&
+            return need(std::isfinite(ggml_get_op_params_f32(t, 0)) && std::isfinite(ggml_get_op_params_f32(t, 1)), "parameters") &&
+                   need(ns == 1, "wrong number of sources") && need(a->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32, "types") &&
                    need(same_shape(t, a), "result shape") && need(ggml_is_contiguous_rows(a), "source layout");
 
         case GGML_OP_GLU: {
             const int32_t sub = ggml_get_op_params_i32(t, 0);
             if (!need(sub == GGML_GLU_OP_SWIGLU || sub == GGML_GLU_OP_GEGLU, "operation variant not allowed")) return false;
+            const int32_t swapped = ggml_get_op_params_i32(t, 1);
+            if (!need(swapped == 0 || swapped == 1, "parameters")) return false;
             if (!need(a->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32 && ggml_is_contiguous_rows(a), "types or layout")) return false;
             if (ns == 2) {
                 return need(b->type == a->type && same_shape(a, b) && ggml_is_contiguous_rows(b), "operand shapes") &&
@@ -231,6 +256,8 @@ bool check_op(ctx_t & c, const ggml_tensor * t) {
 
         case GGML_OP_FLASH_ATTN_EXT: {
             const ggml_tensor * q = a, * k = b, * v = s2, * mask = t->src[3];
+            const int32_t prec = ggml_get_op_params_i32(t, 3);
+            if (!need(prec == GGML_PREC_DEFAULT || prec == GGML_PREC_F32, "parameters")) return false;
             float params[3];
             memcpy(params, t->op_params, sizeof(params));
             return need(ns == 4 && mask != nullptr, "sources: query, key, value and mask required") &&
@@ -329,6 +356,49 @@ bool check_tensor(ctx_t & c, const ggml_tensor * root) {
     return true;
 }
 
+struct range_t { uint64_t lo, hi; };   // [lo, hi)
+
+range_t range_of(const ggml_tensor * t) {
+    uint64_t e = 0;
+    extent(t, e);   // already checked to succeed
+    const uint64_t lo = (uint64_t) (uintptr_t) t->data;
+    return {lo, lo + e};
+}
+
+bool overlap(range_t a, range_t b) { return a.lo < b.hi && b.lo < a.hi; }
+
+bool runs(const ggml_tensor * t) {
+    return t->op != GGML_OP_NONE && !is_view_op(t->op) && (t->flags & GGML_TENSOR_FLAG_COMPUTE);
+}
+
+// Memory written by one node must not be read in an unexpected way by the kernels:
+// (1) a node's output either is exactly one of its inputs (in-place) or does not overlap it;
+// (2) no node may write over a row-index table before the last node that reads it, because index values are checked
+//     before the graph runs. (Nodes run in graph order; the allocator legitimately reuses a table's memory afterwards.)
+bool aliasing_ok(ctx_t & c, const ggml_cgraph * graph) {
+    const int n = ggml_graph_n_nodes(const_cast<ggml_cgraph *>(graph));
+    std::vector<std::pair<int, range_t>> index_tables;   // position of the reading node, table memory
+    for (int i = 0; i < n; i++) {
+        const ggml_tensor * t = ggml_graph_node(const_cast<ggml_cgraph *>(graph), i);
+        if (runs(t) && (t->op == GGML_OP_GET_ROWS || t->op == GGML_OP_SET_ROWS)) index_tables.emplace_back(i, range_of(t->src[1]));
+    }
+    for (int i = 0; i < n; i++) {
+        const ggml_tensor * t = ggml_graph_node(const_cast<ggml_cgraph *>(graph), i);
+        if (!runs(t)) continue;
+        const range_t out = range_of(t);
+        for (int k = 0; k < GGML_MAX_SRC && t->src[k]; k++) {
+            if (t->op == GGML_OP_SET_ROWS && k == 2) continue;   // the destination, which the result is a view of
+            const range_t in = range_of(t->src[k]);
+            const bool same = out.lo == in.lo && out.hi == in.hi && t->src[k]->type == t->type;
+            if (overlap(out, in) && !same) return fail(c, t, "output partly overlaps an input");
+        }
+        for (const auto & [reader, r] : index_tables) {
+            if (reader > i && overlap(out, r)) return fail(c, t, "output overwrites a row-index table before it is read");
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 bool se_check_graph(const ggml_cgraph * graph, se_buffer_live_fn live, void * live_ud, std::string * why) {
@@ -353,5 +423,5 @@ bool se_check_graph(const ggml_cgraph * graph, se_buffer_live_fn live, void * li
         }
         if (!check_tensor(c, t)) return false;
     }
-    return true;
+    return aliasing_ok(c, graph);
 }

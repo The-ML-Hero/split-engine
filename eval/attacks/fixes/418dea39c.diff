@@ -1,0 +1,272 @@
+commit 418dea39cea85d3496c8b04a118c3b17f3940ad8
+Author: Georgi Gerganov <ggerganov@gmail.com>
+Date:   Tue Feb 24 20:17:11 2026 +0200
+
+    ggml/gguf : prevent integer overflows (#19856)
+    
+    * gguf : prevent integer overflow for ggml_context mem size
+    
+    * ggml : fix int overflows in ggml_new_object()
+    
+    * gguf : prevent string exhaustion
+    
+    * gguf : prevent array elements exhaustion
+    
+    * ggml : fix negative tensor type oob
+    
+    * py : assert that alignment is non-zero power of 2
+    
+    * ggml : check int overflow in ggml_new_tensor_impl and ggml_new_object
+    
+    * gguf-py : error on duplicate keys when reading
+    
+    * py : restore tensor_fields
+    
+    * enforce proper alignment in add_custom_alignment
+    
+    * gguf : better name
+    
+    * gguf : fix ctx size for no_alloc == true
+    
+    * gguf : minor print fix
+    
+    * ggml : print values when overflow
+    
+    * ggml : remove deprecated ggml_type_sizef()
+    
+    * ggml : relax ggml_type asserts to debug-only
+    
+    * gguf : add mem_size overflow test
+    
+    * gguf : add file size check for arrays
+    
+    * ggml : relax asseerts for ggml_get_type_traits()
+    
+    * flake8 fix
+    
+    ---------
+    
+    Co-authored-by: Sigbjørn Skjæret <sigbjorn.skjaeret@scala.com>
+
+diff --git a/ggml/src/ggml.c b/ggml/src/ggml.c
+index ed819eaa4..e9529fbb6 100644
+--- a/ggml/src/ggml.c
++++ b/ggml/src/ggml.c
+@@ -899,7 +899,8 @@ static const struct ggml_type_traits type_traits[GGML_TYPE_COUNT] = {
+ };
+ 
+ const struct ggml_type_traits * ggml_get_type_traits(enum ggml_type type) {
+-    GGML_ASSERT(type < GGML_TYPE_COUNT);
++    assert(type >= 0);
++    assert(type < GGML_TYPE_COUNT);
+     return &type_traits[type];
+ }
+ 
+@@ -1265,27 +1266,33 @@ size_t ggml_nbytes_pad(const struct ggml_tensor * tensor) {
+ }
+ 
+ int64_t ggml_blck_size(enum ggml_type type) {
++    assert(type >= 0);
++    assert(type < GGML_TYPE_COUNT);
+     return type_traits[type].blck_size;
+ }
+ 
+ size_t ggml_type_size(enum ggml_type type) {
++    assert(type >= 0);
++    assert(type < GGML_TYPE_COUNT);
+     return type_traits[type].type_size;
+ }
+ 
+ size_t ggml_row_size(enum ggml_type type, int64_t ne) {
++    assert(type >= 0);
++    assert(type < GGML_TYPE_COUNT);
+     assert(ne % ggml_blck_size(type) == 0);
+     return ggml_type_size(type)*ne/ggml_blck_size(type);
+ }
+ 
+-double ggml_type_sizef(enum ggml_type type) {
+-    return ((double)(type_traits[type].type_size))/type_traits[type].blck_size;
+-}
+-
+ const char * ggml_type_name(enum ggml_type type) {
+-    return type < GGML_TYPE_COUNT ? type_traits[type].type_name : "NONE";
++    assert(type >= 0);
++    assert(type < GGML_TYPE_COUNT);
++    return type_traits[type].type_name;
+ }
+ 
+ bool ggml_is_quantized(enum ggml_type type) {
++    assert(type >= 0);
++    assert(type < GGML_TYPE_COUNT);
+     return type_traits[type].is_quantized;
+ }
+ 
+@@ -1629,11 +1636,23 @@ static struct ggml_object * ggml_new_object(struct ggml_context * ctx, enum ggml
+     const size_t cur_end  = cur_offs + cur_size;
+ 
+     // align to GGML_MEM_ALIGN
++    GGML_ASSERT(size <= SIZE_MAX - (GGML_MEM_ALIGN - 1));
+     size_t size_needed = GGML_PAD(size, GGML_MEM_ALIGN);
+ 
+     char * const mem_buffer = ctx->mem_buffer;
+     struct ggml_object * const obj_new = (struct ggml_object *)(mem_buffer + cur_end);
+ 
++    // integer overflow checks
++    if (cur_end > SIZE_MAX - size_needed) {
++        GGML_LOG_WARN("%s: overflow detected in cur_end (%zu) + size_needed (%zu)\n", __func__, cur_end, size_needed);
++        return NULL;
++    }
++    if (cur_end + size_needed > SIZE_MAX - GGML_OBJECT_SIZE) {
++        GGML_LOG_WARN("%s: overflow detected in cur_end (%zu) + size_needed (%zu) + GGML_OBJECT_SIZE (%zu)\n", __func__,
++                cur_end, size_needed, (size_t) GGML_OBJECT_SIZE);
++        return NULL;
++    }
++
+     if (cur_end + size_needed + GGML_OBJECT_SIZE > ctx->mem_size) {
+         GGML_LOG_WARN("%s: not enough space in the context's memory pool (needed %zu, available %zu)\n",
+                 __func__, cur_end + size_needed + GGML_OBJECT_SIZE, ctx->mem_size);
+@@ -1702,6 +1721,8 @@ static struct ggml_tensor * ggml_new_tensor_impl(
+         obj_alloc_size = data_size;
+     }
+ 
++    GGML_ASSERT(GGML_TENSOR_SIZE <= SIZE_MAX - obj_alloc_size);
++
+     struct ggml_object * const obj_new = ggml_new_object(ctx, GGML_OBJECT_TYPE_TENSOR, GGML_TENSOR_SIZE + obj_alloc_size);
+     GGML_ASSERT(obj_new);
+ 
+diff --git a/ggml/src/gguf.cpp b/ggml/src/gguf.cpp
+index ed0d7f2ca..ddeda5a3c 100644
+--- a/ggml/src/gguf.cpp
++++ b/ggml/src/gguf.cpp
+@@ -15,6 +15,9 @@
+ #include <string>
+ #include <vector>
+ 
++#define GGUF_MAX_STRING_LENGTH  (1024*1024*1024)
++#define GGUF_MAX_ARRAY_ELEMENTS (1024*1024*1024)
++
+ template <typename T>
+ struct type_to_gguf_type;
+ 
+@@ -228,6 +231,26 @@ struct gguf_reader {
+ 
+     template <typename T>
+     bool read(std::vector<T> & dst, const size_t n) const {
++        if (n > GGUF_MAX_ARRAY_ELEMENTS) {
++            return false;
++        }
++        const uint64_t nbytes = nbytes_remain();
++        if constexpr (std::is_same<T, std::string>::value) {
++            // strings are prefixed with their length, so we need to account for that
++            if (n > SIZE_MAX / sizeof(uint64_t)) {
++                return false;
++            }
++            if (nbytes < n * sizeof(uint64_t)) {
++                return false;
++            }
++        } else {
++            if (n > SIZE_MAX / sizeof(T)) {
++                return false;
++            }
++            if (nbytes < n * sizeof(T)) {
++                return false;
++            }
++        }
+         dst.resize(n);
+         for (size_t i = 0; i < dst.size(); ++i) {
+             if constexpr (std::is_same<T, bool>::value) {
+@@ -277,13 +300,43 @@ struct gguf_reader {
+         if (!read(size)) {
+             return false;
+         }
+-        dst.resize(size);
++        if (size > GGUF_MAX_STRING_LENGTH) {
++            GGML_LOG_ERROR("%s: string length %" PRIu64 " exceeds maximum %" PRIu64 "\n", __func__, size, (uint64_t) GGUF_MAX_STRING_LENGTH);
++            return false;
++        }
++        const uint64_t nbytes = nbytes_remain();
++        if (size > nbytes) {
++            GGML_LOG_ERROR("%s: string length %" PRIu64 " exceeds remaining file size %" PRIu64 " bytes\n", __func__, size, nbytes);
++            return false;
++        }
++        dst.resize(static_cast<size_t>(size));
+         return fread(dst.data(), 1, dst.length(), file) == dst.length();
+     }
+ 
+     bool read(void * dst, const size_t size) const {
+         return fread(dst, 1, size, file) == size;
+     }
++
++    // remaining bytes in the file
++    uint64_t nbytes_remain() const {
++        const long cur = ftell(file);
++        if (cur < 0) {
++            return 0;
++        }
++        if (fseek(file, 0, SEEK_END) != 0) {
++            fseek(file, cur, SEEK_SET);
++
++            return 0;
++        }
++        const long end = ftell(file);
++        if (end < 0) {
++            fseek(file, cur, SEEK_SET);
++
++            return 0;
++        }
++        fseek(file, cur, SEEK_SET);
++        return static_cast<uint64_t>(end - cur);
++    }
+ };
+ 
+ struct gguf_context * gguf_init_empty(void) {
+@@ -568,8 +621,8 @@ struct gguf_context * gguf_init_from_file_impl(FILE * file, struct gguf_init_par
+ 
+             // check that tensor type is within defined range
+             if (info.t.type < 0 || info.t.type >= GGML_TYPE_COUNT) {
+-                GGML_LOG_ERROR("%s: tensor '%s' has invalid ggml type %d (%s)\n",
+-                    __func__, info.t.name, info.t.type, ggml_type_name(info.t.type));
++                GGML_LOG_ERROR("%s: tensor '%s' has invalid ggml type %d. should be in [0, %d)\n",
++                    __func__, info.t.name, info.t.type, GGML_TYPE_COUNT);
+                 ok = false;
+                 break;
+             }
+@@ -657,10 +710,34 @@ struct gguf_context * gguf_init_from_file_impl(FILE * file, struct gguf_init_par
+         //   the ggml_tensor structs to the appropriate locations in the binary blob
+ 
+         // compute the exact size needed for the new ggml_context
+-        const size_t mem_size =
+-            params.no_alloc ?
+-            (n_tensors    )*ggml_tensor_overhead() :
+-            (n_tensors + 1)*ggml_tensor_overhead() + ctx->size;
++        size_t mem_size = 0;
++        if (params.no_alloc) {
++            if (n_tensors != 0 && SIZE_MAX / n_tensors < ggml_tensor_overhead()) {
++                GGML_LOG_ERROR("%s: memory size overflow while allocating ggml context\n", __func__);
++                gguf_free(ctx);
++                return nullptr;
++            }
++
++            const size_t overhead = n_tensors * ggml_tensor_overhead();
++
++            mem_size = overhead;
++        } else {
++            if ((n_tensors + 1) != 0 && SIZE_MAX / (n_tensors + 1) < ggml_tensor_overhead()) {
++                GGML_LOG_ERROR("%s: memory size overflow while allocating ggml context\n", __func__);
++                gguf_free(ctx);
++                return nullptr;
++            }
++
++            const size_t overhead = (n_tensors + 1) * ggml_tensor_overhead();
++
++            if (SIZE_MAX - overhead < ctx->size) {
++                GGML_LOG_ERROR("%s: memory size overflow while allocating ggml context\n", __func__);
++                gguf_free(ctx);
++                return nullptr;
++            }
++
++            mem_size = overhead + ctx->size;
++        }
+ 
+         struct ggml_init_params pdata = {
+             /*mem_size   =*/ mem_size,

@@ -1,64 +1,58 @@
 {
  "check": {
-  "total": 5310,
-  "changed": 4547,
+  "total": 5006,
+  "changed": 4293,
   "outcomes": {
-   "ran": 1802,
-   "checker-refused": 2062,
-   "upstream-refused": 1436,
-   "memory-error": 4,
-   "abort": 6
+   "ran": 1438,
+   "checker-refused": 2219,
+   "upstream-refused": 1349
   },
-  "unsafe": 10,
+  "unsafe": 0,
   "ran_by_field": {
-   "no change": 763,
-   "data": 109,
-   "flags": 338,
-   "op": 102,
-   "view_offs": 213,
-   "op_params": 241,
+   "no change": 713,
+   "data": 63,
+   "flags": 319,
+   "op": 91,
+   "view_offs": 202,
    "strides": 33,
-   "src": 3
-  },
-  "unsafe_by_field": {
    "src": 3,
-   "op_params": 2,
-   "data": 5
-  }
+   "op_params": 14
+  },
+  "unsafe_by_field": {}
  },
  "nocheck": {
-  "total": 4800,
-  "changed": 4117,
+  "total": 5400,
+  "changed": 4620,
   "outcomes": {
-   "ran": 2770,
-   "upstream-refused": 1298,
-   "abort": 641,
-   "memory-error": 91
+   "ran": 3121,
+   "upstream-refused": 1452,
+   "abort": 725,
+   "memory-error": 102
   },
-  "unsafe": 732,
+  "unsafe": 827,
   "ran_by_field": {
-   "no change": 683,
-   "data": 187,
-   "flags": 302,
-   "shape": 141,
-   "op": 235,
-   "strides": 348,
-   "shape+strides": 134,
-   "view_offs": 283,
-   "op_params": 229,
-   "view_src": 79,
-   "type": 87,
-   "src": 62
+   "no change": 780,
+   "data": 214,
+   "flags": 347,
+   "shape": 158,
+   "op": 262,
+   "strides": 391,
+   "shape+strides": 144,
+   "view_offs": 312,
+   "op_params": 256,
+   "view_src": 89,
+   "type": 99,
+   "src": 69
   },
   "unsafe_by_field": {
-   "type": 156,
-   "src": 11,
-   "shape": 144,
-   "op": 135,
-   "shape+strides": 176,
-   "strides": 100,
+   "type": 167,
+   "src": 12,
+   "shape": 164,
+   "op": 155,
+   "shape+strides": 204,
+   "strides": 114,
    "op_params": 4,
-   "data": 6
+   "data": 7
   }
  },
  "models": [
@@ -66,6 +60,10 @@
   "qwen2.5-0.5b-instruct-q4_k_m",
   "smollm2-360m-instruct-q8_0"
  ],
+ "sources": {
+  "check": "eval/fuzz2",
+  "nocheck": "eval/fuzz2-checker-v1"
+ },
  "seeds": [
   1,
   2,

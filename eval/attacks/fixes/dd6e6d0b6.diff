@@ -1,0 +1,28 @@
+commit dd6e6d0b6a4bbe3ebfc931d1eb14db2f2b1d70af
+Author: Ruikai Peng <retr0@retr0.blog>
+Date:   Fri Jun 20 22:13:06 2025 +0800
+
+    vocab : prevent tokenizer overflow (#14301)
+    
+    * vocab : prevent stack overflow in tokenize
+    
+    * vocab : return error instead of aborting on oversized token count
+    
+    * vocab : INT32_MIN from llama_tokenize on overflow
+
+diff --git a/src/llama-vocab.cpp b/src/llama-vocab.cpp
+index 4ab120d9b..4aaf4c825 100644
+--- a/src/llama-vocab.cpp
++++ b/src/llama-vocab.cpp
+@@ -3074,6 +3074,11 @@ int32_t llama_vocab::tokenize(
+                         bool   add_special,
+                         bool   parse_special) const {
+     auto res = tokenize(std::string(text, text_len), add_special, parse_special);
++    if (res.size() >= static_cast<size_t>(std::numeric_limits<int32_t>::max())) {
++        LLAMA_LOG_ERROR("%s: tokenization result size %zu exceeds int32_t limit\n", __func__, res.size());
++        return std::numeric_limits<int32_t>::min();
++    }
++    
+     if (n_tokens_max < (int) res.size()) {
+         // LLAMA_LOG_ERROR("%s: too many tokens\n", __func__);
+         return -((int) res.size());

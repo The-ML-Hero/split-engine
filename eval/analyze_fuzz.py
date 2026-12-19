@@ -7,7 +7,13 @@ import collections, json, pathlib, re
 
 R = pathlib.Path(__file__).resolve().parents[1]
 rows = []
-for log in sorted((R / 'eval/fuzz2').glob('*.log')):
+import sys
+# Usage: analyze_fuzz.py [CHECK_DIR [NOCHECK_DIR]]  (defaults: eval/fuzz2 for both). The without-checker results do not
+# depend on the checker version, and mutations are seeded, so they can come from an earlier campaign.
+check_dir = R / (sys.argv[1] if len(sys.argv) > 1 else 'eval/fuzz2')
+nocheck_dir = R / (sys.argv[2] if len(sys.argv) > 2 else str(check_dir.relative_to(R)))
+logs = [(l, 'check') for l in sorted(check_dir.glob('*-check-*.log'))] + [(l, 'nocheck') for l in sorted(nocheck_dir.glob('*-nocheck-*.log'))]
+for log, _mode in logs:
     m = re.match(r'(.+)-(check|nocheck)-seed(\d+)\.log$', log.name)
     if not m:
         continue
@@ -30,6 +36,7 @@ for mode in ['check', 'nocheck']:
                          ran_by_field=dict(collections.Counter(r['field'] for r in sel if r['outcome'] == 'ran')),
                          unsafe_by_field=dict(collections.Counter(r['field'] for r in sel if r['outcome'] in UNSAFE)))
 summary['models'] = sorted({r['model'] for r in rows})
+summary['sources'] = dict(check=str(check_dir.relative_to(R)), nocheck=str(nocheck_dir.relative_to(R)))
 summary['seeds'] = sorted({r['seed'] for r in rows})
 json.dump(summary, open(R / 'eval/fuzz2_summary.json', 'w'), indent=1)
 
