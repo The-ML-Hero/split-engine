@@ -25,6 +25,12 @@ for m in 0.5B:qwen2.5-0.5b-instruct-q4_k_m 1.5B:qwen2.5-1.5b-instruct-q4_k_m 3B:
   size=${m%%:*}; name=${m#*:}
   [ -f $name.gguf ] || curl -sSL --fail -o $name.gguf "https://huggingface.co/Qwen/Qwen2.5-$size-Instruct-GGUF/resolve/main/$name.gguf"
 done
+for u in HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q8_0.gguf \
+         unsloth/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf \
+         unsloth/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf \
+         bartowski/Phi-3.5-mini-instruct-GGUF/resolve/main/Phi-3.5-mini-instruct-Q4_K_M.gguf; do
+  f=$(basename $u); [ -f $f ] || curl -sSL --fail --retry 5 -o $f "https://huggingface.co/$u"
+done
 
 SDK=$R/toolchain/wasi-sdk-$WASI_SDK.0-x86_64-linux
 EH="-fwasm-exceptions -mllvm -wasm-use-legacy-eh=false -D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_MMAN -D_WASI_EMULATED_PROCESS_CLOCKS"

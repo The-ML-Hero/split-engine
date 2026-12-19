@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Split engine: sandboxing the model-file logic of local LLM inference in WebAssembly"
+authors:
+  - family-names: Sherwood
+    given-names: A. Adithya
+repository-code: "https://github.com/The-ML-Hero/split-engine"
+license: MIT
+version: 0.2.0
+date-released: 2026-12-19
+keywords: [webassembly, sandboxing, llm-inference, llama.cpp, systems-security]

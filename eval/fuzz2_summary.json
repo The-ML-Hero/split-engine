@@ -1,36 +1,74 @@
 {
  "check": {
-  "total": 126,
-  "changed": 110,
+  "total": 5310,
+  "changed": 4547,
   "outcomes": {
-   "ran": 45,
-   "checker-refused": 50,
-   "upstream-refused": 31
+   "ran": 1802,
+   "checker-refused": 2062,
+   "upstream-refused": 1436,
+   "memory-error": 4,
+   "abort": 6
   },
-  "unsafe": 0,
+  "unsafe": 10,
   "ran_by_field": {
-   "no change": 16,
-   "data": 2,
-   "flags": 7,
-   "op": 4,
-   "view_offs": 6,
-   "op_params": 9,
-   "strides": 1
+   "no change": 763,
+   "data": 109,
+   "flags": 338,
+   "op": 102,
+   "view_offs": 213,
+   "op_params": 241,
+   "strides": 33,
+   "src": 3
   },
-  "unsafe_by_field": {}
+  "unsafe_by_field": {
+   "src": 3,
+   "op_params": 2,
+   "data": 5
+  }
  },
  "nocheck": {
-  "total": 0,
-  "changed": 0,
-  "outcomes": {},
-  "unsafe": 0,
-  "ran_by_field": {},
-  "unsafe_by_field": {}
+  "total": 4800,
+  "changed": 4117,
+  "outcomes": {
+   "ran": 2770,
+   "upstream-refused": 1298,
+   "abort": 641,
+   "memory-error": 91
+  },
+  "unsafe": 732,
+  "ran_by_field": {
+   "no change": 683,
+   "data": 187,
+   "flags": 302,
+   "shape": 141,
+   "op": 235,
+   "strides": 348,
+   "shape+strides": 134,
+   "view_offs": 283,
+   "op_params": 229,
+   "view_src": 79,
+   "type": 87,
+   "src": 62
+  },
+  "unsafe_by_field": {
+   "type": 156,
+   "src": 11,
+   "shape": 144,
+   "op": 135,
+   "shape+strides": 176,
+   "strides": 100,
+   "op_params": 4,
+   "data": 6
+  }
  },
  "models": [
+  "gemma-3-1b-it-Q4_K_M",
+  "qwen2.5-0.5b-instruct-q4_k_m",
   "smollm2-360m-instruct-q8_0"
  ],
  "seeds": [
-  1
+  1,
+  2,
+  3
  ]
 }
