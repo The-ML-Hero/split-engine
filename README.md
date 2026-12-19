@@ -32,6 +32,7 @@ weights: it names byte ranges of the model file and the host reads them after ch
 | `eval/` | Benchmark scripts, raw results (never edited), analysis, import listing |
 | `paper/` | Draft, interface design notes, figure script and figures |
 | `PLAN.md` | Milestones, stop conditions, dated log, known gaps |
+| `docs/background/` | Literature survey and research notes that led to this direction (November 2026) |
 
 ## Reproducing
 
