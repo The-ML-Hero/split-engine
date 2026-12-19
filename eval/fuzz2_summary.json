@@ -1,0 +1,36 @@
+{
+ "check": {
+  "total": 126,
+  "changed": 110,
+  "outcomes": {
+   "ran": 45,
+   "checker-refused": 50,
+   "upstream-refused": 31
+  },
+  "unsafe": 0,
+  "ran_by_field": {
+   "no change": 16,
+   "data": 2,
+   "flags": 7,
+   "op": 4,
+   "view_offs": 6,
+   "op_params": 9,
+   "strides": 1
+  },
+  "unsafe_by_field": {}
+ },
+ "nocheck": {
+  "total": 0,
+  "changed": 0,
+  "outcomes": {},
+  "unsafe": 0,
+  "ran_by_field": {},
+  "unsafe_by_field": {}
+ },
+ "models": [
+  "smollm2-360m-instruct-q8_0"
+ ],
+ "seeds": [
+  1
+ ]
+}

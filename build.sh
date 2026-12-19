@@ -49,7 +49,7 @@ fi
 
 if [ "${1:-}" = asan ]; then
   # Host and maths library built with AddressSanitizer, for fuzzing the checker (eval/run_fuzz.sh).
-  AS="-fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer -g"
+  AS="-fsanitize=address,undefined -fno-sanitize=alignment -fsanitize-recover=address -fno-omit-frame-pointer -g"
   cmake -S $L -B $R/build-host-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_SHARED_LIBS=OFF -DGGML_RPC=OFF -DLLAMA_BUILD_COMMON=OFF \
     -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_OPENSSL=OFF \
     -DGGML_OPENMP=OFF -DCMAKE_C_FLAGS="$AS" -DCMAKE_CXX_FLAGS="$AS" >/dev/null

@@ -16,3 +16,5 @@
 *.log
 /build-host-asan/
 /host/host-asan
+/eval/fuzz/
+/eval/fuzz2/

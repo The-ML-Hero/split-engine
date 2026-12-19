@@ -20,6 +20,8 @@
 #include <cstring>
 #include <string>
 #include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace {
 
@@ -30,12 +32,16 @@ struct ctx_t {
     se_buffer_live_fn live;
     void * live_ud;
     std::string * why;
-    std::unordered_set<const ggml_tensor *> checked;
+    std::unordered_set<const ggml_tensor *> checked;       // passed
+    std::unordered_set<const ggml_tensor *> in_progress;   // on the traversal stack, to detect cycles
 };
 
 bool fail(ctx_t & c, const ggml_tensor * t, const char * what) {
     if (c.why) {
-        *c.why = std::string(what) + " (tensor '" + (t ? t->name : "?") + "', op " + (t ? ggml_op_name(t->op) : "?") + ")";
+        // the op code may be the malformed field itself: never index the name table with it unchecked
+        const char * op = (t && (unsigned) t->op < GGML_OP_COUNT) ? ggml_op_name(t->op) : "invalid";
+        std::string name = t ? std::string(t->name, strnlen(t->name, sizeof(t->name))) : "?";
+        *c.why = std::string(what) + " (tensor '" + name + "', op " + op + ")";
     }
     return false;
 }
@@ -133,16 +139,6 @@ bool indices_ok(ctx_t & c, const ggml_tensor * owner, const ggml_tensor * idx, i
             return fail(c, owner, "row index out of range");
         }
     }
-    return true;
-}
-
-bool check_tensor(ctx_t & c, const ggml_tensor * t);
-
-bool check_sources(ctx_t & c, const ggml_tensor * t) {
-    for (int i = 0; i < GGML_MAX_SRC; i++) {
-        if (t->src[i] && !check_tensor(c, t->src[i])) return false;
-    }
-    if (t->view_src && !check_tensor(c, t->view_src)) return false;
     return true;
 }
 
@@ -285,11 +281,9 @@ bool check_op(ctx_t & c, const ggml_tensor * t) {
     }
 }
 
-bool check_tensor(ctx_t & c, const ggml_tensor * t) {
-    if (c.checked.count(t)) return true;
-    if (c.checked.size() > (size_t) 4 * MAX_NODES) return fail(c, t, "graph too large");
+// Checks one tensor whose sources have all passed.
+bool check_one(ctx_t & c, const ggml_tensor * t) {
     if (!type_ok(t->type)) return fail(c, t, "element type not allowed");
-    if (!check_sources(c, t)) return false;   // recursion depth is bounded by the server's own graph builder
     if (!memory_ok(c, t)) return false;
     if (t->view_src) {
         // a view must lie inside its parent's memory
@@ -304,7 +298,34 @@ bool check_tensor(ctx_t & c, const ggml_tensor * t) {
     // those. Skipped nodes still had their memory checked above, because computed nodes may read them.
     const bool runs = t->op != GGML_OP_NONE && !is_view_op(t->op) && (t->flags & GGML_TENSOR_FLAG_COMPUTE);
     if ((runs || t->op == GGML_OP_NONE || is_view_op(t->op)) && !check_op(c, t)) return false;
-    c.checked.insert(t);
+    return true;
+}
+
+// Checks a tensor and everything it reads, sources first. Iterative, so a deep or malformed graph cannot exhaust the
+// stack, and a tensor that (directly or indirectly) reads itself is rejected.
+bool check_tensor(ctx_t & c, const ggml_tensor * root) {
+    if (c.checked.count(root)) return true;
+    std::vector<std::pair<const ggml_tensor *, int>> stack;   // tensor, index of the next source to visit
+    stack.emplace_back(root, 0);
+    c.in_progress.insert(root);
+    while (!stack.empty()) {
+        const ggml_tensor * t = stack.back().first;
+        const int k = stack.back().second;
+        if (k <= GGML_MAX_SRC) {
+            stack.back().second++;
+            const ggml_tensor * s = k < GGML_MAX_SRC ? t->src[k] : t->view_src;
+            if (s == nullptr || c.checked.count(s)) continue;
+            if (c.in_progress.count(s)) return fail(c, t, "graph contains a cycle");
+            if (c.checked.size() + stack.size() > (size_t) 4 * MAX_NODES) return fail(c, t, "graph too large");
+            c.in_progress.insert(s);
+            stack.emplace_back(s, 0);
+            continue;
+        }
+        if (!check_one(c, t)) return false;
+        c.in_progress.erase(t);
+        c.checked.insert(t);
+        stack.pop_back();
+    }
     return true;
 }
 
@@ -318,7 +339,7 @@ bool se_check_graph(const ggml_cgraph * graph, se_buffer_live_fn live, void * li
         if (why) *why = "test rejection";
         return false;
     }
-    ctx_t c{live, live_ud, why, {}};
+    ctx_t c{live, live_ud, why, {}, {}};
     const int n = ggml_graph_n_nodes(const_cast<ggml_cgraph *>(graph));
     if (n <= 0 || n > MAX_NODES) {
         if (why) *why = "node count";
