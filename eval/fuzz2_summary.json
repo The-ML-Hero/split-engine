@@ -1,19 +1,19 @@
 {
  "check": {
-  "total": 5006,
-  "changed": 4293,
+  "total": 5400,
+  "changed": 4620,
   "outcomes": {
-   "ran": 1438,
-   "checker-refused": 2219,
-   "upstream-refused": 1349
+   "ran": 1562,
+   "checker-refused": 2382,
+   "upstream-refused": 1456
   },
   "unsafe": 0,
   "ran_by_field": {
-   "no change": 713,
-   "data": 63,
-   "flags": 319,
-   "op": 91,
-   "view_offs": 202,
+   "no change": 780,
+   "data": 69,
+   "flags": 347,
+   "op": 98,
+   "view_offs": 218,
    "strides": 33,
    "src": 3,
    "op_params": 14
