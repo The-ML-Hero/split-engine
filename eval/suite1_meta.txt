@@ -1,0 +1,20 @@
+started 2026-11-10T19:39:27+05:30
+7.2.11-arch1-1
+model name	: AMD Ryzen 7 5800H with Radeon Graphics
+ 19:39:27 up 6 days, 10:13,  1 user,  load average: 0.80, 1.13, 1.81
+Mem:           15320       10108        2903          26        3222        5212
+Swap:          30640       15106       15534
+llama.cpp 54cde71
+wasmtime 50.0.1 (c307ec81d 2026-10-29)
+powersave
+background processes by CPU:
+%CPU COMMAND
+ 9.8 ChatGPT
+ 7.2 claude
+ 2.9 kube-apiserver
+ 1.7 kubelet
+ 1.5 quickshell
+ 1.5 etcd
+ 1.5 Hyprland
+finished 2026-11-10T19:54:36+05:30
+ 19:54:36 up 6 days, 10:28,  1 user,  load average: 2.02, 4.55, 4.40

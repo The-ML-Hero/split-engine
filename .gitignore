@@ -1,0 +1,16 @@
+# fetched by setup.sh
+/llama.cpp/
+/toolchain/
+/models
+# build outputs
+/build-guest/
+/build-host/
+*.wasm
+/host/host
+/host/ggml-rpc-host.cpp
+/guest/ggml-rpc-sync.cpp
+/eval/native_main
+/eval/native_rpc_main
+# scratch and logs
+/scratch/
+*.log

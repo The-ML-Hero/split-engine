@@ -1,0 +1,128 @@
+19:39:29 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=1 RESULT load_s=0.424 prompt_tokens=251 prompt_tps=468.72 gen_tokens=96 gen_tps=83.44 
+19:39:31 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=1 RESULT load_s=0.201 prompt_tokens=251 prompt_tps=463.53 gen_tokens=96 gen_tps=84.22 
+19:39:34 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=1 RESULT load_s=0.713 prompt_tokens=251 prompt_tps=464.65 gen_tokens=96 gen_tps=80.34 host: wasm compile 0.55s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:39:40 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=1 RESULT load_s=1.341 prompt_tokens=251 prompt_tps=195.13 gen_tokens=96 gen_tps=36.98 
+19:39:44 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=1 RESULT load_s=0.285 prompt_tokens=251 prompt_tps=202.10 gen_tokens=96 gen_tps=36.90 
+19:39:50 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=1 RESULT load_s=1.362 prompt_tokens=251 prompt_tps=199.16 gen_tokens=96 gen_tps=35.49 host: wasm compile 0.58s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:40:02 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=1 RESULT load_s=3.203 prompt_tokens=251 prompt_tps=78.06 gen_tokens=96 gen_tps=19.03 
+19:40:10 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=1 RESULT load_s=0.364 prompt_tokens=251 prompt_tps=108.75 gen_tokens=96 gen_tps=18.67 
+19:40:23 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=1 RESULT load_s=3.013 prompt_tokens=251 prompt_tps=67.96 gen_tokens=96 gen_tps=19.43 host: wasm compile 0.60s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:40:25 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=2 RESULT load_s=0.352 prompt_tokens=251 prompt_tps=428.49 gen_tokens=96 gen_tps=81.03 
+19:40:27 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=2 RESULT load_s=0.193 prompt_tokens=251 prompt_tps=416.30 gen_tokens=96 gen_tps=82.12 
+19:40:30 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=2 RESULT load_s=0.680 prompt_tokens=251 prompt_tps=435.82 gen_tokens=96 gen_tps=80.85 host: wasm compile 0.60s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:40:35 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=2 RESULT load_s=1.162 prompt_tokens=251 prompt_tps=181.33 gen_tokens=96 gen_tps=36.00 
+19:40:40 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=2 RESULT load_s=0.309 prompt_tokens=251 prompt_tps=171.43 gen_tokens=96 gen_tps=31.12 
+19:40:47 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=2 RESULT load_s=1.138 prompt_tokens=251 prompt_tps=187.67 gen_tokens=96 gen_tps=35.35 host: wasm compile 0.95s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:40:57 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=2 RESULT load_s=1.589 prompt_tokens=251 prompt_tps=71.00 gen_tokens=96 gen_tps=19.40 
+19:41:06 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=2 RESULT load_s=0.347 prompt_tokens=251 prompt_tps=104.65 gen_tokens=96 gen_tps=17.97 
+19:41:20 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=2 RESULT load_s=4.558 prompt_tokens=251 prompt_tps=71.41 gen_tokens=96 gen_tps=18.91 host: wasm compile 0.79s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:41:22 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=3 RESULT load_s=0.218 prompt_tokens=251 prompt_tps=305.26 gen_tokens=96 gen_tps=84.05 
+19:41:24 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=3 RESULT load_s=0.194 prompt_tokens=251 prompt_tps=422.00 gen_tokens=96 gen_tps=84.65 
+19:41:27 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=3 RESULT load_s=0.575 prompt_tokens=251 prompt_tps=425.38 gen_tokens=96 gen_tps=81.76 host: wasm compile 0.63s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:41:32 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=3 RESULT load_s=0.627 prompt_tokens=251 prompt_tps=177.31 gen_tokens=96 gen_tps=36.37 
+19:41:37 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=3 RESULT load_s=0.308 prompt_tokens=251 prompt_tps=178.69 gen_tokens=96 gen_tps=32.05 
+19:41:43 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=3 RESULT load_s=1.005 prompt_tokens=251 prompt_tps=214.03 gen_tokens=96 gen_tps=37.45 host: wasm compile 1.03s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:41:53 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=3 RESULT load_s=1.257 prompt_tokens=251 prompt_tps=84.57 gen_tokens=96 gen_tps=19.33 
+19:42:01 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=3 RESULT load_s=0.340 prompt_tokens=251 prompt_tps=99.92 gen_tokens=96 gen_tps=18.30 
+19:42:14 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=3 RESULT load_s=3.329 prompt_tokens=251 prompt_tps=76.15 gen_tokens=96 gen_tps=19.01 host: wasm compile 1.20s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:42:16 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=4 RESULT load_s=0.211 prompt_tokens=251 prompt_tps=405.03 gen_tokens=96 gen_tps=84.15 
+19:42:18 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=4 RESULT load_s=0.203 prompt_tokens=251 prompt_tps=401.81 gen_tokens=96 gen_tps=83.39 
+19:42:21 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=4 RESULT load_s=0.572 prompt_tokens=251 prompt_tps=416.19 gen_tokens=96 gen_tps=82.85 host: wasm compile 0.63s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:42:26 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=4 RESULT load_s=0.628 prompt_tokens=251 prompt_tps=174.45 gen_tokens=96 gen_tps=36.89 
+19:42:30 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=4 RESULT load_s=0.254 prompt_tokens=251 prompt_tps=193.88 gen_tokens=96 gen_tps=36.62 
+19:42:38 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=4 RESULT load_s=1.527 prompt_tokens=251 prompt_tps=120.71 gen_tokens=96 gen_tps=37.19 host: wasm compile 0.80s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:42:47 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=4 RESULT load_s=1.221 prompt_tokens=251 prompt_tps=83.97 gen_tokens=96 gen_tps=19.22 
+19:42:55 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=4 RESULT load_s=0.411 prompt_tokens=251 prompt_tps=98.89 gen_tokens=96 gen_tps=19.60 
+19:43:06 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=4 RESULT load_s=2.545 prompt_tokens=251 prompt_tps=93.09 gen_tokens=96 gen_tps=18.89 host: wasm compile 0.62s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:43:08 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=5 RESULT load_s=0.219 prompt_tokens=251 prompt_tps=379.28 gen_tokens=96 gen_tps=80.36 
+19:43:11 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=5 RESULT load_s=0.239 prompt_tokens=251 prompt_tps=379.38 gen_tokens=96 gen_tps=78.95 
+19:43:15 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=5 RESULT load_s=0.881 prompt_tokens=251 prompt_tps=265.48 gen_tokens=96 gen_tps=50.04 host: wasm compile 0.83s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:43:21 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=5 RESULT load_s=0.972 prompt_tokens=251 prompt_tps=134.37 gen_tokens=96 gen_tps=33.46 
+19:43:26 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=5 RESULT load_s=0.389 prompt_tokens=251 prompt_tps=159.48 gen_tokens=96 gen_tps=36.87 
+19:43:32 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=5 RESULT load_s=1.037 prompt_tokens=251 prompt_tps=200.97 gen_tokens=96 gen_tps=37.19 host: wasm compile 0.64s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:43:41 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=5 RESULT load_s=1.219 prompt_tokens=251 prompt_tps=81.70 gen_tokens=96 gen_tps=19.32 
+19:43:50 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=5 RESULT load_s=0.408 prompt_tokens=251 prompt_tps=88.29 gen_tokens=96 gen_tps=16.89 
+19:44:03 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=5 RESULT load_s=3.600 prompt_tokens=251 prompt_tps=87.45 gen_tokens=96 gen_tps=18.90 host: wasm compile 0.81s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:44:05 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=6 RESULT load_s=0.219 prompt_tokens=251 prompt_tps=379.09 gen_tokens=96 gen_tps=82.24 
+19:44:07 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=6 RESULT load_s=0.198 prompt_tokens=251 prompt_tps=369.94 gen_tokens=96 gen_tps=78.65 
+19:44:11 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=6 RESULT load_s=0.546 prompt_tokens=251 prompt_tps=390.81 gen_tokens=96 gen_tps=78.01 host: wasm compile 0.66s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:44:16 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=6 RESULT load_s=0.605 prompt_tokens=251 prompt_tps=162.60 gen_tokens=96 gen_tps=35.01 
+19:44:21 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=6 RESULT load_s=0.399 prompt_tokens=251 prompt_tps=156.58 gen_tokens=96 gen_tps=28.80 
+19:44:28 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=6 RESULT load_s=1.555 prompt_tokens=251 prompt_tps=156.72 gen_tokens=96 gen_tps=32.05 host: wasm compile 0.80s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:44:39 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=6 RESULT load_s=2.635 prompt_tokens=251 prompt_tps=79.27 gen_tokens=96 gen_tps=19.05 
+19:44:47 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=6 RESULT load_s=0.341 prompt_tokens=251 prompt_tps=95.72 gen_tokens=96 gen_tps=19.33 
+19:45:00 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=6 RESULT load_s=3.471 prompt_tokens=251 prompt_tps=82.01 gen_tokens=96 gen_tps=19.52 host: wasm compile 0.65s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:45:02 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=7 RESULT load_s=0.210 prompt_tokens=251 prompt_tps=382.26 gen_tokens=96 gen_tps=81.84 
+19:45:04 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=7 RESULT load_s=0.236 prompt_tokens=251 prompt_tps=387.73 gen_tokens=96 gen_tps=81.98 
+19:45:07 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=7 RESULT load_s=0.687 prompt_tokens=251 prompt_tps=398.51 gen_tokens=96 gen_tps=79.60 host: wasm compile 0.66s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:45:13 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=7 RESULT load_s=0.737 prompt_tokens=251 prompt_tps=153.12 gen_tokens=96 gen_tps=30.60 
+19:45:19 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=7 RESULT load_s=0.611 prompt_tokens=251 prompt_tps=106.61 gen_tokens=96 gen_tps=34.10 
+19:45:25 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=7 RESULT load_s=0.910 prompt_tokens=251 prompt_tps=196.91 gen_tokens=96 gen_tps=36.82 host: wasm compile 0.63s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:45:35 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=7 RESULT load_s=1.625 prompt_tokens=251 prompt_tps=79.45 gen_tokens=96 gen_tps=19.28 
+19:45:44 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=7 RESULT load_s=0.405 prompt_tokens=251 prompt_tps=92.02 gen_tokens=96 gen_tps=16.20 
+19:45:58 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=7 RESULT load_s=4.447 prompt_tokens=251 prompt_tps=89.28 gen_tokens=96 gen_tps=19.41 host: wasm compile 1.19s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:46:00 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=8 RESULT load_s=0.375 prompt_tokens=251 prompt_tps=385.82 gen_tokens=96 gen_tps=81.61 
+19:46:02 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=8 RESULT load_s=0.195 prompt_tokens=251 prompt_tps=383.14 gen_tokens=96 gen_tps=80.72 
+19:46:05 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=8 RESULT load_s=0.492 prompt_tokens=251 prompt_tps=374.87 gen_tokens=96 gen_tps=81.79 host: wasm compile 0.64s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:46:11 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=8 RESULT load_s=1.391 prompt_tokens=251 prompt_tps=163.56 gen_tokens=96 gen_tps=33.99 
+19:46:17 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=8 RESULT load_s=0.416 prompt_tokens=251 prompt_tps=121.17 gen_tokens=96 gen_tps=32.31 
+19:46:24 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=8 RESULT load_s=1.422 prompt_tokens=251 prompt_tps=160.10 gen_tokens=96 gen_tps=34.95 host: wasm compile 0.80s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:46:34 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=8 RESULT load_s=2.178 prompt_tokens=251 prompt_tps=78.67 gen_tokens=96 gen_tps=19.28 
+19:46:42 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=8 RESULT load_s=0.342 prompt_tokens=251 prompt_tps=94.85 gen_tokens=96 gen_tps=19.72 
+19:46:55 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=8 RESULT load_s=3.361 prompt_tokens=251 prompt_tps=75.89 gen_tokens=96 gen_tps=17.95 host: wasm compile 0.78s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:46:57 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=9 RESULT load_s=0.215 prompt_tokens=251 prompt_tps=372.84 gen_tokens=96 gen_tps=82.88 
+19:46:59 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=9 RESULT load_s=0.200 prompt_tokens=251 prompt_tps=381.06 gen_tokens=96 gen_tps=82.94 
+19:47:02 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=9 RESULT load_s=0.462 prompt_tokens=251 prompt_tps=382.46 gen_tokens=96 gen_tps=81.83 host: wasm compile 0.66s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:47:07 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=9 RESULT load_s=0.647 prompt_tokens=251 prompt_tps=163.81 gen_tokens=96 gen_tps=35.90 
+19:47:12 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=9 RESULT load_s=0.315 prompt_tokens=251 prompt_tps=189.15 gen_tokens=96 gen_tps=35.50 
+19:47:20 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=9 RESULT load_s=1.378 prompt_tokens=251 prompt_tps=105.86 gen_tokens=96 gen_tps=29.64 host: wasm compile 0.80s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:47:29 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=9 RESULT load_s=1.129 prompt_tokens=251 prompt_tps=78.81 gen_tokens=96 gen_tps=19.27 
+19:47:38 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=9 RESULT load_s=0.333 prompt_tokens=251 prompt_tps=93.25 gen_tokens=96 gen_tps=19.63 
+19:47:51 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=9 RESULT load_s=3.474 prompt_tokens=251 prompt_tps=66.18 gen_tokens=96 gen_tps=17.96 host: wasm compile 0.69s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:47:53 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=10 RESULT load_s=0.286 prompt_tokens=251 prompt_tps=385.17 gen_tokens=96 gen_tps=83.56 
+19:47:55 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=10 RESULT load_s=0.202 prompt_tokens=251 prompt_tps=375.29 gen_tokens=96 gen_tps=83.01 
+19:47:59 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=10 RESULT load_s=0.463 prompt_tokens=251 prompt_tps=343.33 gen_tokens=96 gen_tps=80.59 host: wasm compile 0.66s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:48:04 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=10 RESULT load_s=0.835 prompt_tokens=251 prompt_tps=129.22 gen_tokens=96 gen_tps=33.07 
+19:48:09 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=10 RESULT load_s=0.303 prompt_tokens=251 prompt_tps=187.39 gen_tokens=96 gen_tps=35.38 
+19:48:17 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=10 RESULT load_s=1.391 prompt_tokens=251 prompt_tps=94.52 gen_tokens=96 gen_tps=30.53 host: wasm compile 0.80s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:48:31 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=10 RESULT load_s=4.919 prompt_tokens=251 prompt_tps=77.56 gen_tokens=96 gen_tps=19.13 
+19:48:39 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=10 RESULT load_s=0.336 prompt_tokens=251 prompt_tps=92.87 gen_tokens=96 gen_tps=18.20 
+19:48:54 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=10 RESULT load_s=4.334 prompt_tokens=251 prompt_tps=59.45 gen_tokens=96 gen_tps=19.52 host: wasm compile 1.20s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:48:57 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=11 RESULT load_s=0.452 prompt_tokens=251 prompt_tps=368.19 gen_tokens=96 gen_tps=83.03 
+19:48:59 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=11 RESULT load_s=0.199 prompt_tokens=251 prompt_tps=370.83 gen_tokens=96 gen_tps=83.29 
+19:49:02 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=11 RESULT load_s=0.457 prompt_tokens=251 prompt_tps=375.65 gen_tokens=96 gen_tps=80.78 host: wasm compile 0.66s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:49:10 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=11 RESULT load_s=3.703 prompt_tokens=251 prompt_tps=161.00 gen_tokens=96 gen_tps=34.55 
+19:49:15 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=11 RESULT load_s=0.408 prompt_tokens=251 prompt_tps=129.90 gen_tokens=96 gen_tps=35.63 
+19:49:21 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=11 RESULT load_s=0.892 prompt_tokens=251 prompt_tps=186.16 gen_tokens=96 gen_tps=36.68 host: wasm compile 0.68s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:49:31 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=11 RESULT load_s=1.329 prompt_tokens=251 prompt_tps=77.77 gen_tokens=96 gen_tps=18.64 
+19:49:41 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=11 RESULT load_s=0.538 prompt_tokens=251 prompt_tps=58.67 gen_tokens=96 gen_tps=18.44 
+19:49:52 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=11 RESULT load_s=1.956 prompt_tokens=251 prompt_tps=91.96 gen_tokens=96 gen_tps=19.34 host: wasm compile 0.65s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:49:54 model=qwen2.5-0.5b-instruct-q4_k_m mode=native threads=8 round=12 RESULT load_s=0.240 prompt_tokens=251 prompt_tps=381.99 gen_tokens=96 gen_tps=78.66 
+19:49:56 model=qwen2.5-0.5b-instruct-q4_k_m mode=native_same threads=8 round=12 RESULT load_s=0.305 prompt_tokens=251 prompt_tps=318.07 gen_tokens=96 gen_tps=73.23 
+19:50:02 model=qwen2.5-0.5b-instruct-q4_k_m mode=split threads=8 round=12 RESULT load_s=1.028 prompt_tokens=251 prompt_tps=205.66 gen_tokens=96 gen_tps=55.33 host: wasm compile 1.21s, sends 1293 (1.7 MB), recvs 878 (59.0 MB), guest memory high-water 85.4 MB
+19:50:06 model=qwen2.5-1.5b-instruct-q4_k_m mode=native threads=8 round=12 RESULT load_s=0.509 prompt_tokens=251 prompt_tps=164.07 gen_tokens=96 gen_tps=35.96 
+19:50:11 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=8 round=12 RESULT load_s=0.245 prompt_tokens=251 prompt_tps=185.43 gen_tokens=96 gen_tps=35.72 
+19:50:17 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=8 round=12 RESULT load_s=1.045 prompt_tokens=251 prompt_tps=190.18 gen_tokens=96 gen_tps=36.12 host: wasm compile 0.67s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:50:29 model=qwen2.5-3b-instruct-q4_k_m mode=native threads=8 round=12 RESULT load_s=1.785 prompt_tokens=251 prompt_tps=55.48 gen_tokens=96 gen_tps=17.10 
+19:50:37 model=qwen2.5-3b-instruct-q4_k_m mode=native_same threads=8 round=12 RESULT load_s=0.343 prompt_tokens=251 prompt_tps=92.42 gen_tokens=96 gen_tps=19.43 
+19:50:50 model=qwen2.5-3b-instruct-q4_k_m mode=split threads=8 round=12 RESULT load_s=2.330 prompt_tokens=251 prompt_tps=85.07 gen_tokens=96 gen_tps=15.35 host: wasm compile 0.67s, sends 1293 (2.2 MB), recvs 1146 (59.0 MB), guest memory high-water 110.3 MB
+19:50:55 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=4 round=1 RESULT load_s=0.481 prompt_tokens=251 prompt_tps=121.40 gen_tokens=96 gen_tps=35.68 
+19:51:02 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=4 round=1 RESULT load_s=0.864 prompt_tokens=251 prompt_tps=120.70 gen_tokens=96 gen_tps=34.87 host: wasm compile 0.67s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:51:18 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=1 round=1 RESULT load_s=0.314 prompt_tokens=251 prompt_tps=32.96 gen_tokens=96 gen_tps=11.78 
+19:51:34 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=1 round=1 RESULT load_s=0.874 prompt_tokens=251 prompt_tps=35.51 gen_tokens=96 gen_tps=12.25 host: wasm compile 0.62s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:51:40 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=4 round=2 RESULT load_s=0.261 prompt_tokens=251 prompt_tps=123.63 gen_tokens=96 gen_tps=35.65 
+19:51:46 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=4 round=2 RESULT load_s=1.078 prompt_tokens=251 prompt_tps=123.22 gen_tokens=96 gen_tps=35.09 host: wasm compile 0.65s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:52:04 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=1 round=2 RESULT load_s=0.317 prompt_tokens=251 prompt_tps=23.96 gen_tokens=96 gen_tps=13.12 
+19:52:22 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=1 round=2 RESULT load_s=0.905 prompt_tokens=251 prompt_tps=38.76 gen_tokens=96 gen_tps=10.19 host: wasm compile 0.61s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:52:27 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=4 round=3 RESULT load_s=0.247 prompt_tokens=251 prompt_tps=127.35 gen_tokens=96 gen_tps=36.08 
+19:52:33 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=4 round=3 RESULT load_s=0.914 prompt_tokens=251 prompt_tps=126.32 gen_tokens=96 gen_tps=36.19 host: wasm compile 0.64s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:52:50 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=1 round=3 RESULT load_s=0.247 prompt_tokens=251 prompt_tps=32.67 gen_tokens=96 gen_tps=11.11 
+19:53:07 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=1 round=3 RESULT load_s=0.897 prompt_tokens=251 prompt_tps=39.38 gen_tokens=96 gen_tps=10.29 host: wasm compile 0.64s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:53:13 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=4 round=4 RESULT load_s=0.576 prompt_tokens=251 prompt_tps=121.84 gen_tokens=96 gen_tps=36.17 
+19:53:19 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=4 round=4 RESULT load_s=0.921 prompt_tokens=251 prompt_tps=127.25 gen_tokens=96 gen_tps=35.83 host: wasm compile 0.64s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:53:36 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=1 round=4 RESULT load_s=0.256 prompt_tokens=251 prompt_tps=37.23 gen_tokens=96 gen_tps=10.17 
+19:53:51 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=1 round=4 RESULT load_s=0.916 prompt_tokens=251 prompt_tps=40.24 gen_tokens=96 gen_tps=12.75 host: wasm compile 0.60s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:53:58 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=4 round=5 RESULT load_s=0.320 prompt_tokens=251 prompt_tps=100.29 gen_tokens=96 gen_tps=26.20 
+19:54:04 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=4 round=5 RESULT load_s=0.925 prompt_tokens=251 prompt_tps=127.23 gen_tokens=96 gen_tps=36.26 host: wasm compile 0.61s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB
+19:54:20 model=qwen2.5-1.5b-instruct-q4_k_m mode=native_same threads=1 round=5 RESULT load_s=0.249 prompt_tokens=251 prompt_tps=38.86 gen_tokens=96 gen_tps=10.34 
+19:54:36 model=qwen2.5-1.5b-instruct-q4_k_m mode=split threads=1 round=5 RESULT load_s=0.961 prompt_tokens=251 prompt_tps=40.05 gen_tokens=96 gen_tps=13.52 host: wasm compile 1.11s, sends 1189 (1.9 MB), recvs 954 (59.0 MB), guest memory high-water 94.8 MB

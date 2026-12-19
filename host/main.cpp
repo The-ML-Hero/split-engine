@@ -1,0 +1,111 @@
+// Trusted side: embeds Wasmtime, runs the sandboxed engine logic, and executes its tensor
+// requests on a native ggml backend. Prototype stage: requests are handled by upstream's
+// RPC server code, which is NOT yet hardened against a malicious guest (milestone M5).
+#include <wasmtime.hh>
+#include "ggml-backend.h"
+#include "ggml-rpc.h"
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <thread>
+#include <vector>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+void se_pipe_push(const uint8_t * p, size_t n);
+size_t se_pipe_pull(uint8_t * p, size_t cap);
+void se_pipe_connect();
+void se_pipe_close();
+
+using namespace wasmtime;
+
+static uint64_t n_send = 0, n_recv = 0, bytes_send = 0, bytes_recv = 0, guest_mem_max = 0;
+
+// The model file as opened by the host. The guest can only name byte ranges inside it.
+int se_model_fd = -1;
+uint64_t se_model_size = 0;
+
+int main(int argc, char ** argv) {
+    if (argc < 4) { fprintf(stderr, "usage: host GUEST.wasm MODEL_DIR GUEST_ARGS...\n"); return 2; }
+    const char * wasm_path = argv[1];
+    const char * model_dir = argv[2];
+    size_t n_threads = getenv("SE_THREADS") ? atoi(getenv("SE_THREADS")) : 8;
+
+    {   // open the model named by the guest's first argument, which must be a plain file name under /models
+        std::string gp = argv[3];
+        const std::string prefix = "/models/";
+        if (gp.compare(0, prefix.size(), prefix) == 0 && gp.find('/', prefix.size()) == std::string::npos && !getenv("SE_NO_HOSTREAD")) {
+            std::string hp = std::string(model_dir) + "/" + gp.substr(prefix.size());
+            se_model_fd = open(hp.c_str(), O_RDONLY);
+            struct stat st;
+            if (se_model_fd >= 0 && fstat(se_model_fd, &st) == 0) se_model_size = (uint64_t) st.st_size;
+        }
+    }
+    ggml_backend_load_all();
+    ggml_backend_dev_t dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
+    if (getenv("SE_DEVICE")) dev = ggml_backend_dev_by_name(getenv("SE_DEVICE"));
+    if (!dev) { fprintf(stderr, "host: no compute device\n"); return 1; }
+    fprintf(stderr, "host: compute device %s, %zu threads\n", ggml_backend_dev_name(dev), n_threads);
+    std::thread([=]() mutable { ggml_backend_rpc_start_server("inproc:1", nullptr, n_threads, 1, &dev); }).detach();
+
+    Config config;
+    config.wasm_exceptions(true);
+    Engine engine(std::move(config));
+    Store store(engine);
+
+    WasiConfig wasi;
+    wasi.inherit_stdout(); wasi.inherit_stderr();
+    std::vector<std::string> args = {"guest"};
+    for (int i = 3; i < argc; i++) args.push_back(argv[i]);
+    wasi.argv(args);
+    if (!wasi.preopen_dir(model_dir, "/models", false)) { fprintf(stderr, "host: cannot preopen %s\n", model_dir); return 1; }
+    store.context().set_wasi(std::move(wasi)).unwrap();
+
+    Linker linker(engine);
+    linker.define_wasi().unwrap();
+    linker.func_wrap("se", "send", [](Caller caller, uint32_t ptr, uint32_t len) {
+        auto mem = std::get<Memory>(*caller.get_export("memory")).data(caller.context());
+        if ((uint64_t) ptr + len > mem.size()) { fprintf(stderr, "host: guest send out of bounds\n"); abort(); }
+        if (getenv("SE_TRACE")) fprintf(stderr, "host: send %u\n", len);
+        if (mem.size() > guest_mem_max) guest_mem_max = mem.size();
+        se_pipe_push(mem.data() + ptr, len);
+        n_send++; bytes_send += len;
+    }).unwrap();
+    linker.func_wrap("se", "recv", [](Caller caller, uint32_t ptr, uint32_t cap) -> uint32_t {
+        auto mem = std::get<Memory>(*caller.get_export("memory")).data(caller.context());
+        if ((uint64_t) ptr + cap > mem.size()) { fprintf(stderr, "host: guest recv out of bounds\n"); abort(); }
+        if (getenv("SE_TRACE")) fprintf(stderr, "host: recv wait cap=%u\n", cap);
+        size_t n = se_pipe_pull(mem.data() + ptr, cap);
+        n_recv++; bytes_recv += n;
+        return (uint32_t) n;
+    }).unwrap();
+
+    linker.func_wrap("se", "connect", []() { se_pipe_connect(); }).unwrap();
+    linker.func_wrap("se", "close", []() { se_pipe_close(); }).unwrap();
+
+    std::ifstream f(wasm_path, std::ios::binary);
+    std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    auto t0 = std::chrono::steady_clock::now();
+    auto module = Module::compile(engine, bytes).unwrap();
+    double t_compile = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    linker.module(store, "", module).unwrap();
+    auto start = linker.get_default(store, "").unwrap();
+    auto result = start.call(store, {});
+    fprintf(stderr, "host: wasm compile %.2fs, sends %llu (%.1f MB), recvs %llu (%.1f MB), guest memory high-water %.1f MB\n", t_compile,
+            (unsigned long long) n_send, bytes_send / 1e6, (unsigned long long) n_recv, bytes_recv / 1e6, guest_mem_max / 1e6);
+    if (!result) {
+        auto err = result.err();
+        int32_t status = 0;
+        if (auto * e = std::get_if<Error>(&err.data)) {
+            if (auto code = e->i32_exit()) _Exit(*code);
+        }
+        fprintf(stderr, "host: guest failed: %s\n", err.message().c_str());
+        (void) status;
+        _Exit(1);
+    }
+    _Exit(0);
+}
