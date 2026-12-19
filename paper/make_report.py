@@ -103,8 +103,8 @@ st += [P('1. Summary', h1),
               ['Is the output the same?', 'Yes. Identical logits and identical text to the unmodified engine using the same maths kernels, on all three models tested.'],
               ['Is it fast?', f"Generation speed changed by {pct(m05, 'split_vs_native_same_gen')}, {pct(m15, 'split_vs_native_same_gen')} and "
                               f"{pct(m3, 'split_vs_native_same_gen')} on the 0.5B, 1.5B and 3B models (12 runs each, one laptop)."],
-              ['Is it secure?', '<b>Not yet.</b> The host still uses upstream request handling, which a malicious sandbox could abuse. '
-                                'Hardening it is the main remaining work.'],
+              ['Is it secure?', '<b>Partly, and measured.</b> A host checker now rejects every malformed graph that was unsafe in fuzzing '
+                                '(0 of 4,812, versus 827 of 5,400 without it). The host\'s other commands are not yet checked.'],
               ['Is it new?', 'About ten targeted searches found no paper that splits an inference engine this way. A proper literature review is still pending.']],
              [38 * mm, WIDTH - 38 * mm])]
 
@@ -190,8 +190,26 @@ st += [P('6. Results', h1),
               ['List the home folder', 'Denied'], ['List the filesystem root', 'Denied'],
               ['Reach a system file through the model folder (..)', 'Denied'], ['Create a file in /tmp', 'Denied']],
              [120 * mm, WIDTH - 120 * mm]),
-       P('This shows what ordinary code in the sandbox can reach. It does not show that the boundary to the host resists a malicious '
-         'model; that needs the hardened interface and the containment tests.')]
+       P('This shows what ordinary code in the sandbox can reach. The adversarial test of the boundary to the host is below.'),
+       P('6.5 The checker against malformed graphs', h2),
+       P('The graph the sandbox submits is the one place a compromised sandbox could reach host memory. We take each graph a '
+         'model produces and replay it thousands of times with one field of one tensor description mutated, each in its own child '
+         'process, under AddressSanitizer. The counts below are the same seeded mutations with the checker off and on.'),
+       figure(R / 'paper/figs/fuzz.png', 'Figure 6. Malformed graphs with an unsafe outcome (host crash or memory error), with and without the checker.', 52 * mm),
+       table([['Condition', 'Malformed graphs', 'Host crashes', 'Host memory errors', 'Unsafe total'],
+              ['Without the checker', '5,400', '725', '102', '827'],
+              ['With the checker', '4,812', '0', '0', '0']],
+             [44 * mm, 30 * mm, 24 * mm, 30 * mm, WIDTH - 128 * mm]),
+       P('The fuzzer also found six flaws in earlier versions of the checker itself (unbounded recursion on cyclic graphs; an '
+         'out-of-range table read; and four malformed graphs that slipped through). All are fixed, and the counts above are the '
+         'fixed checker. The cost is about 220 to 540 microseconds per token.'),
+       P('6.6 Containment of the parser bugs', h2),
+       P('The 8 model-file advisories are in code that, in the split engine, runs inside the WebAssembly sandbox, whose memory model '
+         'confines every access to the sandbox itself. We demonstrate this with bug re-injection: for the GGUF integer-overflow family '
+         'we removed the guard its fix added and ran a malformed file. The patched engine rejects it; the vulnerable parser running in '
+         'the sandbox faults with the host process unharmed and no host memory errors. We deliberately did not build working exploits '
+         'that bypass the engine\'s other defences; the claim rests on the WebAssembly isolation model, the access test above, and the '
+         'graph fuzzing. Details and honest scope are in <font name="Mono" size="9">eval/attacks/RESULTS.md</font>.')]
 
 st += [P('7. The hardened interface (next)', h1),
        P('Reading upstream\'s request handling showed what it checks (element types, buffer ownership, data inside buffer bounds, message '
@@ -221,13 +239,13 @@ st += [P('8. Limitations so far', h1),
                  'process cost 0 to 7%, so the comparison must be measured (M7).'])]
 
 st += [P('9. Remaining work', h1),
-       table([['Work', 'Rough time'],
-              ['Hardened host interface (M5), the core contribution', '2 to 3 weeks'],
-              ['Containment tests with real malicious model files (M6), designed with the advisor', '1 to 2 weeks'],
+       table([['Work', 'Status / rough time'],
+              ['Graph checker and its fuzzing (M5)', 'Done for the graph path'],
+              ['Containment, architecture and one re-injection demo (M6)', 'Started; extend to more bugs'],
+              ['Check the host\'s other commands; use handles instead of host addresses', '1 to 2 weeks'],
               ['Baselines: process sandbox, container, whole engine in Wasm (M7)', '1 to 2 weeks'],
               ['Other devices and repeated measurements (M8)', '1 to 2 weeks'],
-              ['Literature review, then writing the paper', '3 weeks, overlapping'],
-              ['Finish the 12-slide presentation (cover slide done)', 'Short']],
+              ['Literature review, then writing the paper', '3 weeks, overlapping']],
              [125 * mm, WIDTH - 125 * mm]),
        P('Venue deadlines discussed earlier (IWQoS, SoCC, Euro-Par, IEEE CLOUD, around February and March 2027) were estimates from the '
          'previous year and must be checked against the official calls.')]
