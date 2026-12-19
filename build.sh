@@ -28,7 +28,7 @@ fi
 if [ "${1:-all}" = all ] || [ "$1" = host ]; then
   python3 $R/patches/make_host_rpc.py $L/ggml/src/ggml-rpc/ggml-rpc.cpp $R/host/ggml-rpc-host.cpp
   g++ -O2 -std=c++17 -DNDEBUG -I$WT/include -I$L/ggml/include -I$L/ggml/src -I$L/ggml/src/ggml-rpc \
-    $R/host/main.cpp $R/host/transport_host.cpp $R/host/ggml-rpc-host.cpp $L/ggml/src/ggml-rpc/log.cpp \
+    $R/host/main.cpp $R/host/transport_host.cpp $R/host/ggml-rpc-host.cpp $R/host/se_check.cpp $L/ggml/src/ggml-rpc/log.cpp \
     $R/build-host/ggml/src/libggml.a $R/build-host/ggml/src/libggml-cpu.a $R/build-host/ggml/src/libggml-base.a \
     $WT/lib/libwasmtime.a -fopenmp -lpthread -ldl -lm -o $R/host/host
   ls -la $R/host/host
@@ -45,4 +45,19 @@ if [ "${1:-all}" = all ] || [ "$1" = native ]; then
     $R/guest/main.cpp $R/guest/cpu_stub.cpp $L/ggml/src/ggml-rpc/ggml-rpc.cpp $L/ggml/src/ggml-rpc/transport.cpp $L/ggml/src/ggml-rpc/log.cpp \
     $NL -fopenmp -lpthread -ldl -lm -o $R/eval/native_rpc_main
   ls -la $R/eval/native_main $R/eval/native_rpc_main
+fi
+
+if [ "${1:-}" = asan ]; then
+  # Host and maths library built with AddressSanitizer, for fuzzing the checker (eval/run_fuzz.sh).
+  AS="-fsanitize=address,undefined -fno-sanitize=alignment -fno-omit-frame-pointer -g"
+  cmake -S $L -B $R/build-host-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_SHARED_LIBS=OFF -DGGML_RPC=OFF -DLLAMA_BUILD_COMMON=OFF \
+    -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_OPENSSL=OFF \
+    -DGGML_OPENMP=OFF -DCMAKE_C_FLAGS="$AS" -DCMAKE_CXX_FLAGS="$AS" >/dev/null
+  cmake --build $R/build-host-asan -j6 --target ggml >/dev/null
+  python3 $R/patches/make_host_rpc.py $L/ggml/src/ggml-rpc/ggml-rpc.cpp $R/host/ggml-rpc-host.cpp
+  g++ -O1 -std=c++17 $AS -I$WT/include -I$L/ggml/include -I$L/ggml/src -I$L/ggml/src/ggml-rpc \
+    $R/host/main.cpp $R/host/transport_host.cpp $R/host/ggml-rpc-host.cpp $R/host/se_check.cpp $L/ggml/src/ggml-rpc/log.cpp \
+    $R/build-host-asan/ggml/src/libggml.a $R/build-host-asan/ggml/src/libggml-cpu.a $R/build-host-asan/ggml/src/libggml-base.a \
+    $WT/lib/libwasmtime.a -lpthread -ldl -lm -o $R/host/host-asan
+  ls -la $R/host/host-asan
 fi

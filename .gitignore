@@ -14,3 +14,5 @@
 # scratch and logs
 /scratch/
 *.log
+/build-host-asan/
+/host/host-asan

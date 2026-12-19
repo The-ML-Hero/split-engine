@@ -31,7 +31,7 @@ file offset and never copies weights into its own memory.
 | M2 | Guest build | ggml-base and libllama compile to Wasm without the CPU backend | **done 10 Nov** |
 | M3 | First token | Guest generates text with all graph compute on the host | **done 10 Nov** |
 | M4 | Speed | In-process split within 10% of native generation speed on 0.5B and 1.5B models | **pass 10 Nov** on one laptop (suite 1); repeat on other machines |
-| M5 | Checker | Host rejects malformed requests; replays of the 4 RPC advisories are blocked | pending |
+| M5 | Checker | Host rejects malformed requests; replays of the 4 RPC advisories are blocked | **graph checker built 19 Dec**; fuzzing under way; other commands and R1, R8 open |
 | M6 | Containment | Public proof-of-concept files for old GGUF bugs are contained by the sandbox | pending |
 | M7 | Baselines | Process sandbox, container, whole-engine-in-Wasm measured on the same workloads | pending |
 | M8 | Devices | Lab PCs, Raspberry Pi, laptop GPU | pending |
@@ -83,10 +83,28 @@ Stop conditions: M2 not reached after two weeks of effort, or M4 worse than 10%.
   Load: 0.20 vs 0.57 s; 0.31 vs 1.25 s; 0.34 vs 3.42 s. Guest memory 85, 95, 110 MB. Figures: `paper/mkfigs.py` -> `paper/figs/`.
 - 19 Dec: repository prepared (`setup.sh` fetches pinned llama.cpp, toolchain and models; script paths made relative).
   Rebuilt from scratch on the new mount path; demo output identical between split and native.
+- 19 Dec: four more model families (SmolLM2 360M, Gemma 3 1B, Llama 3.2 1B, Phi-3.5 mini). Split logits equal native (same kernels)
+  to 6 printed decimals for all seven models.
+- 19 Dec: operation census (`SE_CENSUS`, raw `eval/census_raw*.tsv`, summary `eval/census_summary.txt`). Across 7 models and
+  5 families the host runs 14 operations (15 counting the two GLU variants) out of 102, in 27 operation and type combinations.
+- 19 Dec: reading the CPU kernels: row-index checks are GGML_ASSERT (abort the process); several shape invariants are plain assert(),
+  removed in release builds. Nodes run only if the guest sets GGML_TENSOR_FLAG_COMPUTE. Cached graphs are re-run without re-checking
+  buffers (upstream advisory CVE-2026-39909 is a use-after-free there).
+- 19 Dec: M5 graph checker (`host/se_check.cpp`), run before every graph execution including re-runs. Allow-list of the 15 operations,
+  per-operation shape and type rules from ggml's constructors, canonical strides for computed tensors, view extents and offsets
+  (views record the outermost tensor as parent), overflow-safe bounds against live session buffers, index values for row gather and
+  scatter. Operation rules and index checks apply to nodes that will run (COMPUTE flag); memory checks apply to every tensor.
+  All seven models pass with identical output. Cost: 152 us per graph on 0.5B (about 1.3% of a token), 160 us on Phi-3.5.
+  A rejected graph ends the session: the host drops the connection and the guest traps (tested with `SE_TEST_REJECT_AT`).
+  Fixed on the way: end-of-connection signals are tagged by session, because the guest reconnects several times at start-up.
+- 19 Dec: fuzzer (`SE_FUZZ`, `eval/run_fuzz.sh`): replays each submitted graph with one field of one tensor changed, under
+  AddressSanitizer and UBSan (`./build.sh asan`). Trial of 50: 12 refused by upstream parsing, 37 by the checker, 1 accepted; no
+  AddressSanitizer errors. Upstream parses graph messages from unaligned buffers (UBSan alignment reports, suppressed, not ours).
 
 ## Known gaps in the prototype (must be fixed before any claim in the paper)
 
-- The host still runs upstream's RPC server code, which is not safe against a malicious guest. M5 replaces it with a checked interface.
+- Graphs are now checked (M5), but the other commands (buffer allocation, tensor reads and writes, copies) still use upstream's checks only.
+- Weight buffers are writable by graphs (R8 open).
 - Raw host addresses still cross to the guest inside the patched client (remote_base). The final interface must use handles and offsets.
 - Weights are now read by the host, but copied (pread) rather than mapped. Mapping would cut load time and allow sharing between sandboxes.
 - Chat templates (the `common` library) are not yet built into the guest.

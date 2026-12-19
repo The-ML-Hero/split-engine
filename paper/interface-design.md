@@ -1,4 +1,4 @@
-# Checked tensor interface: design notes (v0, 10 Nov 2026)
+# Checked tensor interface: design notes (v1, 19 Dec 2026)
 
 This is the plan for milestone M5. It is a defensive design: the host must stay memory-safe no matter what bytes
 the sandbox sends. Nothing here is implemented yet unless marked **done**.
@@ -37,15 +37,15 @@ Also inherited and to be removed:
 | # | Requirement | How |
 |---|---|---|
 | R1 | No host address ever reaches the sandbox | Buffers are small integer handles; tensor location is (handle, offset) |
-| R2 | Strides are never taken from the sandbox | Host computes them from type and shape |
-| R3 | Only operations on an explicit allow-list run | List built from the operations real model graphs use (census below) |
-| R4 | Every node satisfies the invariants its kernel assumes | Host rebuilds each node with the library's own shape inference and compares with the declared shape |
+| R2 | Strides are never taken from the sandbox | **done** for computed tensors and inputs; views keep declared strides but must stay inside their parent |
+| R3 | Only operations on an explicit allow-list run | **done**: 15 operations from the census of 7 models |
+| R4 | Every node satisfies the invariants its kernel assumes | **done** for nodes that run: rules transcribed from ggml's constructors |
 | R5 | Operation parameters are validated per operation | Per-operation parameter schema (ranges, enumerations) |
-| R6 | Views stay inside their parent | Host recomputes the view's extent from parent and offset |
-| R7 | Graph construction cannot exhaust the host stack or memory | Iterative rebuild in topological order; limits on nodes, tensors, buffers and total bytes |
+| R6 | Views stay inside their parent | **done** |
+| R7 | Graph construction cannot exhaust the host stack or memory | partly: node and tensor limits in the checker; upstream's graph rebuild is still recursive |
 | R8 | Outputs do not alias weights | Weight buffers are marked read-only on the host; nodes may not write into them |
 | R9 | File-backed tensors stay inside the model file | **done** in the prototype (`SET_TENSOR_FILE`: file size, tensor size and buffer bounds are checked) |
-| R10 | A rejected request fails the session, never the host | Return an error to the sandbox and tear the session down cleanly |
+| R10 | A rejected request fails the session, never the host | **done** for graphs |
 
 ## Evidence to collect for the paper
 
@@ -66,3 +66,15 @@ Also inherited and to be removed:
 - GPU backends allocate and address memory differently. Handles (R1) help, but each backend's kernels have their
   own assumptions.
 - How to keep the allow-list and schemas in step with upstream as operations are added.
+
+## Findings while building it (19 Dec)
+
+- Index checks in the row gather and scatter kernels are `GGML_ASSERT`: a bad index aborts the whole process. Several
+  shape invariants in kernels are plain `assert`, compiled out in release builds. The checker therefore validates shapes
+  and index values itself before a graph runs.
+- Kernels run only nodes whose `GGML_TENSOR_FLAG_COMPUTE` flag is set, and the guest sets the flags. Graphs legitimately
+  contain unflagged nodes whose index inputs hold stale data, so operation rules and index checks apply to flagged nodes,
+  while memory bounds apply to every tensor.
+- Cached graphs are re-run on later tokens without re-checking buffers; upstream's GRAPH_RECOMPUTE use-after-free
+  advisory is in that path. The checker runs on every execution.
+- Cost: about 150 to 160 microseconds per graph.

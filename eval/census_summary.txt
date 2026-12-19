@@ -1,0 +1,31 @@
+# Operation census, 19 Dec 2026
+# 7 models, 5 families (Qwen2.5 0.5B/1.5B/3B, SmolLM2 360M, Gemma 3 1B, Llama 3.2 1B, Phi-3.5 mini).
+# Columns: count, operation, variant, result type, source types. Raw: census_raw.tsv, census_raw_families.tsv.
+   1744 ADD		f32	f32,f32
+     17 DUP		f32	f32
+    476 FLASH_ATTN_EXT		f32	f32,f16,f16,f16
+     34 GET_ROWS		f32	f32,i32
+     16 GET_ROWS		f32	q4_K,i32
+      8 GET_ROWS		f32	q8_0,i32
+      6 GET_ROWS		f32	q5_0,i32
+      4 GET_ROWS		f32	q6_K,i32
+    360 GLU	SWIGLU	f32	f32,f32
+     64 GLU	SWIGLU	f32	f32
+     52 GLU	GEGLU	f32	f32,f32
+   1179 MUL		f32	f32,f32
+   1618 MUL_MAT		f32	q4_K,f32
+    630 MUL_MAT		f32	q5_0,f32
+    517 MUL_MAT		f32	q8_0,f32
+    328 MUL_MAT		f32	q6_K,f32
+     64 MUL_MAT		f32	q5_K,f32
+    952 PERMUTE		f16	f16
+    476 PERMUTE		f32	f32
+   1712 RESHAPE		f32	f32
+   1177 RMS_NORM		f32	f32
+    760 ROPE		f32	f32,i32
+    192 ROPE		f32	f32,i32,f32
+    116 SCALE		f32	f32
+    952 SET_ROWS		f16	f32,i64,f16
+     17 SET_ROWS		f32	f32,i64,f32
+   1620 VIEW		f32	f32
+    952 VIEW		f16	f16

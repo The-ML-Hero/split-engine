@@ -1,0 +1,336 @@
+// Host-side graph checker (milestone M5, first version).
+//
+// Runs before every graph execution, including re-runs of cached graphs. The sandbox describes tensors and
+// graphs; this code re-derives what the native kernels rely on and rejects anything else. It never trusts a
+// shape, stride, view or index because the sandbox said so.
+//
+// Covered: operation allow-list (the 15 operations real model graphs use), per-operation shape and type rules
+// taken from ggml's own constructors, canonical strides for computed tensors, view extents and offsets,
+// overflow-safe size and bounds checks against live buffers, and index values for row gather and scatter.
+// Not yet covered (see paper/interface-design.md): host addresses still visible to the sandbox (R1), weight
+// buffers writable (R8), non-graph commands.
+#include "se_check.h"
+#include "ggml.h"
+#include "ggml-backend.h"
+#include "ggml-impl.h"   // ggml_get_op_params_i32
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <unordered_set>
+
+namespace {
+
+constexpr int64_t MAX_DIM = int64_t(1) << 31;
+constexpr int MAX_NODES = 1 << 16;
+
+struct ctx_t {
+    se_buffer_live_fn live;
+    void * live_ud;
+    std::string * why;
+    std::unordered_set<const ggml_tensor *> checked;
+};
+
+bool fail(ctx_t & c, const ggml_tensor * t, const char * what) {
+    if (c.why) {
+        *c.why = std::string(what) + " (tensor '" + (t ? t->name : "?") + "', op " + (t ? ggml_op_name(t->op) : "?") + ")";
+    }
+    return false;
+}
+
+bool type_ok(ggml_type t) {
+    switch (t) {
+        case GGML_TYPE_F32: case GGML_TYPE_F16: case GGML_TYPE_BF16: case GGML_TYPE_I32: case GGML_TYPE_I64:
+        case GGML_TYPE_Q4_0: case GGML_TYPE_Q4_1: case GGML_TYPE_Q5_0: case GGML_TYPE_Q5_1: case GGML_TYPE_Q8_0:
+        case GGML_TYPE_Q2_K: case GGML_TYPE_Q3_K: case GGML_TYPE_Q4_K: case GGML_TYPE_Q5_K: case GGML_TYPE_Q6_K:
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool is_view_op(ggml_op op) {
+    return op == GGML_OP_VIEW || op == GGML_OP_RESHAPE || op == GGML_OP_PERMUTE || op == GGML_OP_TRANSPOSE;
+}
+
+// Byte extent of a tensor from its shape and strides, without overflow. Returns false on overflow.
+bool extent(const ggml_tensor * t, uint64_t & out) {
+    const int64_t blck = ggml_blck_size(t->type);
+    if (blck <= 0 || t->ne[0] % blck != 0) return false;
+    unsigned __int128 n = (unsigned __int128) ggml_type_size(t->type);   // first element block
+    for (int i = 0; i < GGML_MAX_DIMS; i++) {
+        if (t->ne[i] < 1 || t->ne[i] > MAX_DIM) return false;
+        const int64_t count = i == 0 ? t->ne[0] / blck : t->ne[i];
+        n += (unsigned __int128) (count - 1) * t->nb[i];
+    }
+    if (n > (unsigned __int128) UINT64_MAX) return false;
+    out = (uint64_t) n;
+    return true;
+}
+
+bool canonical_strides(const ggml_tensor * t) {
+    size_t nb = ggml_type_size(t->type);
+    if (t->nb[0] != nb) return false;
+    nb = ggml_row_size(t->type, t->ne[0]);
+    for (int i = 1; i < GGML_MAX_DIMS; i++) {
+        if (t->nb[i] != nb) return false;
+        nb *= (size_t) t->ne[i];
+    }
+    return true;
+}
+
+bool same_shape(const ggml_tensor * a, const ggml_tensor * b) {
+    for (int i = 0; i < GGML_MAX_DIMS; i++) if (a->ne[i] != b->ne[i]) return false;
+    return true;
+}
+
+bool can_repeat(const ggml_tensor * small, const ggml_tensor * big) {
+    for (int i = 0; i < GGML_MAX_DIMS; i++) if (big->ne[i] % small->ne[i] != 0) return false;
+    return true;
+}
+
+// ggml records the outermost tensor as a view's parent, with offsets measured from it.
+const ggml_tensor * root(const ggml_tensor * t) { return t->view_src ? t->view_src : t; }
+uint64_t root_offs(const ggml_tensor * t) { return t->view_src ? t->view_offs : 0; }
+
+int n_src(const ggml_tensor * t) {
+    int n = 0;
+    for (int i = 0; i < GGML_MAX_SRC; i++) if (t->src[i]) n = i + 1;
+    return n;
+}
+
+// Every tensor touched by a kernel must live in a buffer this session owns, and its whole extent must lie inside it.
+bool memory_ok(ctx_t & c, const ggml_tensor * t) {
+    if (t->buffer == nullptr || t->data == nullptr) return fail(c, t, "tensor without memory");
+    if (!c.live(t->buffer, c.live_ud)) return fail(c, t, "buffer not owned by this session or already freed");
+    uint64_t ext;
+    if (!extent(t, ext)) return fail(c, t, "shape or strides overflow");
+    const uint64_t base = (uint64_t) (uintptr_t) ggml_backend_buffer_get_base(t->buffer);
+    const uint64_t size = ggml_backend_buffer_get_size(t->buffer);
+    const uint64_t p = (uint64_t) (uintptr_t) t->data;
+    if (p < base || p - base > size || ext > size - (p - base)) return fail(c, t, "data outside its buffer");
+    return true;
+}
+
+// Index tensors are read by gather and scatter kernels. They must be graph inputs (set before the graph runs),
+// so the host can check their values here.
+template <typename idx_t>
+bool indices_ok(ctx_t & c, const ggml_tensor * owner, const ggml_tensor * idx, int64_t limit) {
+    if (idx->op != GGML_OP_NONE) return fail(c, owner, "row indices must be a graph input");
+    for (int64_t i3 = 0; i3 < idx->ne[3]; i3++)
+    for (int64_t i2 = 0; i2 < idx->ne[2]; i2++)
+    for (int64_t i1 = 0; i1 < idx->ne[1]; i1++)
+    for (int64_t i0 = 0; i0 < idx->ne[0]; i0++) {
+        const char * p = (const char *) idx->data + i0 * idx->nb[0] + i1 * idx->nb[1] + i2 * idx->nb[2] + i3 * idx->nb[3];
+        idx_t v;
+        memcpy(&v, p, sizeof(v));
+        if (v < 0 || (int64_t) v >= limit) {
+            if (getenv("SE_CHECK_DEBUG")) fprintf(stderr, "[se_check] index %lld at (%lld,%lld) of '%s' ne0=%lld, limit %lld, table '%s' %s\n",
+                (long long) v, (long long) i0, (long long) i1, idx->name, (long long) idx->ne[0], (long long) limit,
+                owner->src[0]->name, ggml_type_name(owner->src[0]->type));
+            return fail(c, owner, "row index out of range");
+        }
+    }
+    return true;
+}
+
+bool check_tensor(ctx_t & c, const ggml_tensor * t);
+
+bool check_sources(ctx_t & c, const ggml_tensor * t) {
+    for (int i = 0; i < GGML_MAX_SRC; i++) {
+        if (t->src[i] && !check_tensor(c, t->src[i])) return false;
+    }
+    if (t->view_src && !check_tensor(c, t->view_src)) return false;
+    return true;
+}
+
+bool check_op(ctx_t & c, const ggml_tensor * t) {
+    const ggml_tensor * a = t->src[0];
+    const ggml_tensor * b = t->src[1];
+    const ggml_tensor * s2 = t->src[2];
+    const int ns = n_src(t);
+    auto need = [&](bool cond, const char * what) { return cond || fail(c, t, what); };
+
+    // computed tensors get fresh, contiguous memory; only view operations may carry other strides
+    if (!is_view_op(t->op) && t->op != GGML_OP_SET_ROWS && t->op != GGML_OP_NONE) {
+        if (!need(t->view_src == nullptr, "computed tensor declared as a view")) return false;
+        if (!need(canonical_strides(t), "computed tensor with non-canonical strides")) return false;
+    }
+
+    switch (t->op) {
+        case GGML_OP_NONE:
+            return need(ns == 0 && t->view_src == nullptr, "input with sources") && need(canonical_strides(t), "input with non-canonical strides");
+
+        case GGML_OP_ADD:
+        case GGML_OP_MUL:
+            return need(ns == 2, "wrong number of sources") &&
+                   need(a->type == GGML_TYPE_F32 && b->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32, "types") &&
+                   need(can_repeat(b, a), "second operand cannot be broadcast") && need(same_shape(t, a), "result shape");
+
+        case GGML_OP_MUL_MAT:
+            return need(ns == 2, "wrong number of sources") &&
+                   need(b->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32, "types") &&
+                   need(a->nb[0] == ggml_type_size(a->type) && a->nb[0] <= a->nb[1], "weight layout") &&
+                   need(a->ne[0] == b->ne[0] && b->ne[2] % a->ne[2] == 0 && b->ne[3] % a->ne[3] == 0, "operand shapes") &&
+                   need(t->ne[0] == a->ne[1] && t->ne[1] == b->ne[1] && t->ne[2] == b->ne[2] && t->ne[3] == b->ne[3], "result shape");
+
+        case GGML_OP_RMS_NORM: {
+            float eps;
+            memcpy(&eps, t->op_params, sizeof(eps));
+            return need(ns == 1, "wrong number of sources") && need(a->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32, "types") &&
+                   need(same_shape(t, a), "result shape") && need(std::isfinite(eps) && eps >= 0.0f, "parameters");
+        }
+
+        case GGML_OP_SCALE:
+            return need(ns == 1, "wrong number of sources") && need(a->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32, "types") &&
+                   need(same_shape(t, a), "result shape") && need(ggml_is_contiguous_rows(a), "source layout");
+
+        case GGML_OP_GLU: {
+            const int32_t sub = ggml_get_op_params_i32(t, 0);
+            if (!need(sub == GGML_GLU_OP_SWIGLU || sub == GGML_GLU_OP_GEGLU, "operation variant not allowed")) return false;
+            if (!need(a->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32 && ggml_is_contiguous_rows(a), "types or layout")) return false;
+            if (ns == 2) {
+                return need(b->type == a->type && same_shape(a, b) && ggml_is_contiguous_rows(b), "operand shapes") &&
+                       need(same_shape(t, a), "result shape");
+            }
+            return need(ns == 1, "wrong number of sources") && need(a->ne[0] % 2 == 0 && t->ne[0] == a->ne[0] / 2 &&
+                   t->ne[1] == a->ne[1] && t->ne[2] == a->ne[2] && t->ne[3] == a->ne[3], "result shape");
+        }
+
+        case GGML_OP_ROPE: {
+            const int32_t n_dims = ggml_get_op_params_i32(t, 1);
+            const int32_t mode = ggml_get_op_params_i32(t, 2);
+            return need(ns == 2 || ns == 3, "wrong number of sources") &&
+                   need(mode == GGML_ROPE_TYPE_NORMAL || mode == GGML_ROPE_TYPE_NEOX, "rotation mode not allowed") &&
+                   need(a->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32 && b->type == GGML_TYPE_I32, "types") &&
+                   need(b->ne[1] == 1 && b->ne[2] == 1 && b->ne[3] == 1 && a->ne[2] == b->ne[0], "positions shape") &&
+                   need(n_dims > 0 && n_dims % 2 == 0 && n_dims <= a->ne[0], "parameters") &&
+                   need(ns == 2 || (s2->type == GGML_TYPE_F32 && s2->ne[0] >= n_dims / 2), "frequency factors") &&
+                   need(same_shape(t, a), "result shape");
+        }
+
+        case GGML_OP_GET_ROWS:
+            return need(ns == 2, "wrong number of sources") &&
+                   need(b->type == GGML_TYPE_I32 && t->type == GGML_TYPE_F32 && a->nb[0] == ggml_type_size(a->type), "types or layout") &&
+                   need(a->ne[2] == b->ne[1] && a->ne[3] == b->ne[2] && b->ne[3] == 1, "operand shapes") &&
+                   need(t->ne[0] == a->ne[0] && t->ne[1] == b->ne[0] && t->ne[2] == b->ne[1] && t->ne[3] == b->ne[2], "result shape") &&
+                   indices_ok<int32_t>(c, t, b, a->ne[1]);
+
+        case GGML_OP_SET_ROWS: {
+            // result is a view of the destination (also its third source); src0 holds the new rows, src1 their row numbers
+            const ggml_tensor * dst = t->view_src;
+            if (!need(ns == 3 && dst != nullptr && dst == root(s2), "wrong sources")) return false;
+            dst = s2;
+            if (!need(t->data == dst->data && t->buffer == dst->buffer && same_shape(t, dst) && t->type == dst->type, "result must be its destination")) return false;
+            if (!need((a->type == GGML_TYPE_F32 || a->type == GGML_TYPE_F16) && (dst->type == GGML_TYPE_F32 || dst->type == GGML_TYPE_F16), "types")) return false;
+            if (!need(dst->ne[0] == a->ne[0] && dst->ne[2] == a->ne[2] && dst->ne[3] == a->ne[3] && a->ne[1] == b->ne[0] &&
+                      a->ne[2] % b->ne[1] == 0 && a->ne[3] % b->ne[2] == 0 && b->ne[3] == 1, "operand shapes")) return false;
+            if (!need(ggml_is_contiguous_rows(a) && ggml_is_contiguous_rows(dst), "layout")) return false;
+            if (b->type == GGML_TYPE_I64) return indices_ok<int64_t>(c, t, b, dst->ne[1]);
+            if (b->type == GGML_TYPE_I32) return indices_ok<int32_t>(c, t, b, dst->ne[1]);
+            return fail(c, t, "index type");
+        }
+
+        case GGML_OP_FLASH_ATTN_EXT: {
+            const ggml_tensor * q = a, * k = b, * v = s2, * mask = t->src[3];
+            float params[3];
+            memcpy(params, t->op_params, sizeof(params));
+            return need(ns == 4 && mask != nullptr, "sources: query, key, value and mask required") &&
+                   need(q->type == GGML_TYPE_F32 && t->type == GGML_TYPE_F32 && (k->type == GGML_TYPE_F16 || k->type == GGML_TYPE_F32) &&
+                        v->type == k->type && mask->type == GGML_TYPE_F16, "types") &&
+                   need(k->ne[0] == q->ne[0] && q->ne[2] % k->ne[2] == 0 && q->ne[3] % k->ne[3] == 0, "query and key shapes") &&
+                   need(v->ne[1] == k->ne[1] && v->ne[2] == k->ne[2] && v->ne[3] == k->ne[3], "value shape") &&
+                   need(mask->ne[0] == k->ne[1] && mask->ne[1] >= q->ne[1] && q->ne[2] % mask->ne[2] == 0 && q->ne[3] % mask->ne[3] == 0 &&
+                        ggml_is_contiguous(mask), "mask shape") &&
+                   need(t->ne[0] == v->ne[0] && t->ne[1] == q->ne[2] && t->ne[2] == q->ne[1] && t->ne[3] == q->ne[3], "result shape") &&
+                   need(std::isfinite(params[0]) && std::isfinite(params[1]) && std::isfinite(params[2]), "parameters");
+        }
+
+        case GGML_OP_DUP:
+            return need(ns == 1, "wrong number of sources") && need(t->type == a->type, "types") &&
+                   need(ggml_nelements(t) == ggml_nelements(a), "element count");
+
+        case GGML_OP_VIEW: {
+            size_t offs;
+            memcpy(&offs, t->op_params, sizeof(offs));
+            return need(ns == 1 && t->view_src == root(a), "a view must have exactly its parent as source") &&
+                   need(t->type == a->type && t->nb[0] == ggml_type_size(t->type), "types or layout") &&
+                   need(t->view_offs == root_offs(a) + offs, "offset");
+        }
+
+        case GGML_OP_RESHAPE:
+            return need(ns == 1 && t->view_src == root(a), "sources") && need(t->type == a->type, "types") &&
+                   need(ggml_is_contiguous(a) && canonical_strides(t), "layout") &&
+                   need(ggml_nelements(t) == ggml_nelements(a), "element count") && need(t->view_offs == root_offs(a), "offset");
+
+        case GGML_OP_PERMUTE: {
+            int32_t ax[4];
+            for (int i = 0; i < 4; i++) ax[i] = ggml_get_op_params_i32(t, i);
+            bool seen[4] = {false, false, false, false};
+            for (int i = 0; i < 4; i++) {
+                if (ax[i] < 0 || ax[i] > 3 || seen[ax[i]]) return fail(c, t, "permutation");
+                seen[ax[i]] = true;
+            }
+            if (!need(ns == 1 && t->view_src == root(a) && t->type == a->type && t->view_offs == root_offs(a), "sources")) return false;
+            for (int i = 0; i < 4; i++) {
+                if (t->ne[ax[i]] != a->ne[i] || t->nb[ax[i]] != a->nb[i]) return fail(c, t, "permuted shape or strides");
+            }
+            return true;
+        }
+
+        default:
+            return fail(c, t, "operation not allowed");
+    }
+}
+
+bool check_tensor(ctx_t & c, const ggml_tensor * t) {
+    if (c.checked.count(t)) return true;
+    if (c.checked.size() > (size_t) 4 * MAX_NODES) return fail(c, t, "graph too large");
+    if (!type_ok(t->type)) return fail(c, t, "element type not allowed");
+    if (!check_sources(c, t)) return false;   // recursion depth is bounded by the server's own graph builder
+    if (!memory_ok(c, t)) return false;
+    if (t->view_src) {
+        // a view must lie inside its parent's memory
+        uint64_t pe, ve;
+        if (!extent(t->view_src, pe) || !extent(t, ve)) return fail(c, t, "shape or strides overflow");
+        if (t->buffer != t->view_src->buffer) return fail(c, t, "view in a different buffer from its parent");
+        const uint64_t pb = (uint64_t) (uintptr_t) t->view_src->data, vb = (uint64_t) (uintptr_t) t->data;
+        if (vb != pb + t->view_offs) return fail(c, t, "view address does not match its offset");
+        if (t->view_offs > pe || ve > pe - t->view_offs) return fail(c, t, "view extends past its parent");
+    }
+    // The CPU backend runs only nodes flagged for computation, so operation rules and index values matter only for
+    // those. Skipped nodes still had their memory checked above, because computed nodes may read them.
+    const bool runs = t->op != GGML_OP_NONE && !is_view_op(t->op) && (t->flags & GGML_TENSOR_FLAG_COMPUTE);
+    if ((runs || t->op == GGML_OP_NONE || is_view_op(t->op)) && !check_op(c, t)) return false;
+    c.checked.insert(t);
+    return true;
+}
+
+}  // namespace
+
+bool se_check_graph(const ggml_cgraph * graph, se_buffer_live_fn live, void * live_ud, std::string * why) {
+    // Test hook: reject the N-th graph, to exercise the rejection path end to end.
+    static long n_seen = 0;
+    static const long reject_at = getenv("SE_TEST_REJECT_AT") ? atol(getenv("SE_TEST_REJECT_AT")) : -1;
+    if (++n_seen == reject_at) {
+        if (why) *why = "test rejection";
+        return false;
+    }
+    ctx_t c{live, live_ud, why, {}};
+    const int n = ggml_graph_n_nodes(const_cast<ggml_cgraph *>(graph));
+    if (n <= 0 || n > MAX_NODES) {
+        if (why) *why = "node count";
+        return false;
+    }
+    for (int i = 0; i < n; i++) {
+        const ggml_tensor * t = ggml_graph_node(const_cast<ggml_cgraph *>(graph), i);
+        if (t == nullptr) {
+            if (why) *why = "missing node";
+            return false;
+        }
+        if (!check_tensor(c, t)) return false;
+    }
+    return true;
+}

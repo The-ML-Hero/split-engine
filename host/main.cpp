@@ -27,6 +27,8 @@ static uint64_t n_send = 0, n_recv = 0, bytes_send = 0, bytes_recv = 0, guest_me
 
 // The model file as opened by the host. The guest can only name byte ranges inside it.
 int se_model_fd = -1;
+extern uint64_t se_rejections, se_check_ns, se_check_calls;
+extern uint64_t se_fuzz_runs, se_fuzz_upstream_reject, se_fuzz_checker_reject, se_fuzz_accepted;
 uint64_t se_model_size = 0;
 
 int main(int argc, char ** argv) {
@@ -97,6 +99,10 @@ int main(int argc, char ** argv) {
     auto result = start.call(store, {});
     fprintf(stderr, "host: wasm compile %.2fs, sends %llu (%.1f MB), recvs %llu (%.1f MB), guest memory high-water %.1f MB\n", t_compile,
             (unsigned long long) n_send, bytes_send / 1e6, (unsigned long long) n_recv, bytes_recv / 1e6, guest_mem_max / 1e6);
+    fprintf(stderr, "host: checker %llu graphs, %.1f us per graph, %llu rejected\n", (unsigned long long) se_check_calls,
+            se_check_calls ? se_check_ns / 1e3 / se_check_calls : 0.0, (unsigned long long) se_rejections);
+    if (se_fuzz_runs) fprintf(stderr, "host: fuzz %llu malformed graphs: %llu refused by upstream parsing, %llu refused by checker, %llu accepted and run\n",
+            (unsigned long long) se_fuzz_runs, (unsigned long long) se_fuzz_upstream_reject, (unsigned long long) se_fuzz_checker_reject, (unsigned long long) se_fuzz_accepted);
     if (!result) {
         auto err = result.err();
         int32_t status = 0;
