@@ -26,6 +26,7 @@ void se_print_cmd_times();
 using namespace wasmtime;
 
 static double se_wait_s = 0;
+static uintptr_t se_guest_base = 0;   // start of the guest's linear memory, for SE_GUEST_PSS
 static uint64_t n_send = 0, n_recv = 0, bytes_send = 0, bytes_recv = 0, guest_mem_max = 0;
 
 // The model file as opened by the host. The guest can only name byte ranges inside it.
@@ -85,6 +86,7 @@ int main(int argc, char ** argv) {
         if ((uint64_t) ptr + len > mem.size()) { fprintf(stderr, "host: guest send out of bounds\n"); abort(); }
         if (getenv("SE_TRACE")) fprintf(stderr, "host: send %u\n", len);
         if (mem.size() > guest_mem_max) guest_mem_max = mem.size();
+        se_guest_base = (uintptr_t) mem.data();
         se_pipe_push(mem.data() + ptr, len);
         n_send++; bytes_send += len;
     }).unwrap();
@@ -161,6 +163,22 @@ int main(int argc, char ** argv) {
     fprintf(stderr, "host: wasm compile %.2fs, sends %llu (%.1f MB), recvs %llu (%.1f MB), guest memory high-water %.1f MB\n", t_compile,
             (unsigned long long) n_send, bytes_send / 1e6, (unsigned long long) n_recv, bytes_recv / 1e6, guest_mem_max / 1e6);
     se_print_cmd_times();
+    if (getenv("SE_GUEST_PSS") && se_guest_base) {
+        // Same metric as a process's PSS, for the guest alone: the smaps entry holding the guest's linear memory.
+        if (FILE * sf = fopen("/proc/self/smaps", "r")) {
+            // Wasmtime may back one linear memory with several mappings: sum every one inside [base, base + size).
+            const unsigned long long lo = se_guest_base, hi = se_guest_base + guest_mem_max;
+            char line[512]; bool in = false; long rss = 0, pss = 0, v;
+            while (fgets(line, sizeof line, sf)) {
+                unsigned long long a, b; char c;
+                if (sscanf(line, "%llx-%llx %c", &a, &b, &c) == 3) { in = a < hi && b > lo; continue; }
+                if (in && sscanf(line, "Rss: %ld kB", &v) == 1) rss += v;
+                if (in && sscanf(line, "Pss: %ld kB", &v) == 1) pss += v;
+            }
+            fclose(sf);
+            fprintf(stderr, "host: guest linear memory RSS %.1f MB, PSS %.1f MB (reserved %.1f MB)\n", rss / 1024.0, pss / 1024.0, guest_mem_max / 1e6);
+        }
+    }
     fprintf(stderr, "host: guest waited on host %.3f s in total\n", se_wait_s);
     fprintf(stderr, "host: checker %llu graphs, %.1f us per graph, %llu rejected\n", (unsigned long long) se_check_calls,
             se_check_calls ? se_check_ns / 1e3 / se_check_calls : 0.0, (unsigned long long) se_rejections);

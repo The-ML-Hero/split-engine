@@ -21,7 +21,7 @@ WebAssembly, with a checked tensor-graph interface) for an LLM inference engine.
 - **Application: new.** Every ML-in-Wasm system found puts the *kernels* in Wasm (or on the host) and leaves the *parser*
   trusted. We invert that: the parser is sandboxed, the kernels stay native and trusted. No prior system does this for an
   LLM engine; the only comparable attempt (LiSa-LLM) is a process-based, Linux-only, unmerged PR.
-- **Interface: new.** The thing crossing our boundary is a tensor compute graph, not a font or image. The 15-operation
+- **Interface: new.** The thing crossing our boundary is a tensor compute graph, not a font or image. The 14-operation
   allow-list built from a census of real models, re-deriving shapes from the kernels' own rules, and the fuzzing of that
   interface (827 unsafe to 0) have no direct precedent found.
 - **Evidence: new.** The motivating measurement that every published advisory in llama.cpp sits outside the maths kernels

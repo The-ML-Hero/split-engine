@@ -24,14 +24,14 @@ dated log and `paper/paper.pdf` for the write-up.
 | Question | Result |
 |---|---|
 | Same output? | Identical text on 7 models from 5 families on CPU (logits equal to 6 decimals), and on 3 models on the GPU |
-| Speed (`eval/bench2/`) | CPU: within noise of native (all 95% intervals include zero). GPU: 5.6-8.5% slower than native |
-| vs a process split | llama.cpp's own RPC split, end to end: 8.4-13.7% slower than native on GPU; 193-298 MB per parser process vs 85-110 MB per Wasm guest |
+| Speed (`eval/bench2/`) | CPU (20 rounds): 2.7-3.7% slower on 0.5B/1.5B, 5.8% faster on 3B (unexplained). GPU (6 rounds): 5.6-8.5% slower |
+| vs a process split | llama.cpp's own RPC split, end to end: about 8% slower than native on CPU (0.5B/1.5B), 8.4-13.7% on GPU; private memory per loaded tenant 51-55 MB vs 34-36 MB for a Wasm guest |
 | Interface fuzzing (`eval/fuzz3_summary.json`) | 827 of 5,400 malformed graphs unsafe without the checker, 0 with it |
 | R1 / R8 (`eval/hardening/`) | Host pointers seen by the guest 6 -> 0; two weight-overwrite attacks: 896/896 values overwritten -> both refused |
-| Containment (`eval/containment/`) | Planted metadata-driven heap write: native silently overwrites a host secret; sandboxed it traps. 1,000 random targets: 1,000 native host crashes, 0 in the sandbox |
-| Allow-list | 15 of ggml's 102 operations cover all 7 models |
+| Containment (`eval/containment/`) | Bug planted in llama.cpp's own GGUF parser, full engine, real model: native overwrites a host secret and still answers correctly; sandboxed it traps. 200 random targets: 200 native host crashes, 0 host crashes or corruption sandboxed |
+| Allow-list | 14 of ggml's 102 operations (plus graph inputs) cover all 7 models |
 | Checker cost | 0.10-0.15 ms per graph on CPU, about 0.05 ms on GPU |
-| Memory | Sandbox 85-110 MB regardless of model size; whole process about 210-220 MB more than native on CPU |
+| Memory | Sandbox 34-36 MB resident (85-110 MB reserved) regardless of model size; whole process about 210-220 MB more than native on CPU |
 
 The fuzzer found six flaws in earlier versions of the checker; all are fixed. `eval/containment/planted.cpp` is a deliberately
 vulnerable test program used only to measure containment; it is not part of the engine.

@@ -24,12 +24,13 @@ eight are in model parsing, vocabulary and tokenization, four in an experimental
 server, and none in the tensor kernels, which consume essentially all run time. We use this to split the engine. Model parsing,
 tokenization, sampling and compute-graph construction run inside a WebAssembly sandbox; only the tensor kernels and a small graph
 checker remain trusted. A prototype on llama.cpp and Wasmtime is output-identical to the unmodified engine across seven models
-from five families on CPU and on a GPU. Generation is within measurement noise of native on CPU and 5.6--8.5\% slower on the
-GPU, and the sandbox stays near 100\,MB regardless of model size. Fuzzing the sandbox-to-host interface, the one surface the
+from five families on CPU and on a GPU. Generation costs 2.7--3.7\% on the CPU for the two smaller models (the largest runs
+faster than native) and 5.6--8.5\% on the GPU, and the sandbox holds under 40\,MB of resident memory regardless of model size. Fuzzing the sandbox-to-host interface, the one surface the
 design newly exposes, yields 827 host aborts or memory faults in \num{5400} malformed graphs without the checker and none with
-it. A planted parser bug that silently overwrites host memory natively traps inside the sandbox in every one of \num{1000}
-attempts. Measured against the engine's own separate-process split, the WebAssembly split is faster on the GPU (8.4--13.7\%
-for the process split), needs 85--110\,MB per additional tenant against 193--298\,MB, and starts a sandbox in 0.02\,ms.
+it. A bug planted in llama.cpp's own GGUF parser lets a crafted model file overwrite host memory in the native engine while it
+still answers correctly; in the sandboxed engine the same write traps, and 200 random attempts caused no host crash or
+corruption. Measured against the engine's own separate-process split, the WebAssembly split is faster on the CPU and the GPU
+(about 8\% and 8.4--13.7\% for the process split on the smaller models), holds 34--36\,MB of private memory per loaded tenant against 51--55\,MB, and starts a sandbox in 0.02\,ms.
 \end{abstract}
 
 \maketitle
@@ -75,7 +76,7 @@ work.
 \item A design that confines all model-dependent logic in WebAssembly and trusts only the kernels behind a checked graph
       interface (\sect{sec:design}, \sect{sec:checker}).
 \item A prototype on llama.cpp and Wasmtime that is output-identical to the unmodified engine on CPU and GPU, with
-      generation within noise of native on CPU and 5.6--8.5\% slower on the GPU (\sect{sec:eval}).
+      generation 2.7--3.7\% slower on CPU and 5.6--8.5\% slower on the GPU for the smaller models (\sect{sec:eval}).
 \item A security evaluation of the interface the design exposes, in which fuzzing drives 827 unsafe outcomes to zero and
       host addresses and weight writes are eliminated, and an end-to-end containment test with a planted parser bug
       (\sect{sec:fuzz}, \sect{sec:contain}).
@@ -142,7 +143,7 @@ named byte range of the model file.
 \paragraph{Weights bypass the sandbox.} Copying gigabytes of weights through a 32-bit guest would be slow and would hit the
 4\,GB linear-memory limit. Instead the guest names a byte range of the model file and the host reads it directly into the
 destination tensor, after checking the range against the file size, the tensor's byte size and the buffer bounds. Weights never
-enter guest memory, so the sandbox stays near 100\,MB (\sect{sec:mem}).
+enter guest memory, so the sandbox stays under 40\,MB resident (\sect{sec:mem}).
 
 \paragraph{Re-derive, do not trust.} The guest describes tensors and graphs; the host accepts only what it cannot compute itself
 (element type, shape, operation, inputs, and a buffer-plus-offset location) and recomputes everything else.
@@ -186,11 +187,11 @@ runs it over host-owned tensors. The checker runs before every graph execution, 
 values change with each token.
 
 \paragraph{A small operation surface.} ggml defines 102 tensor operations, but real models use few. We instrumented the host to
-log every executed node across seven models from five families and found that 15 operations, in 27 distinct operation-and-type
+log every executed node across seven models from five families and found that 14 operations, in 28 distinct operation, variant and type
 combinations, cover all \num{16043} executed nodes (Table~\ref{tab:ops}). The checker admits only these.
 
 \begin{table}[t]
-  \caption{The 15 operations that cover seven models, grouped. Shares are of \num{16043} executed graph nodes.}\label{tab:ops}
+  \caption{The 14 operations that cover seven models, grouped. Shares are of \num{16043} executed graph nodes.}\label{tab:ops}
   \small
   \begin{tabular}{@{}lr@{}}
     \toprule
@@ -249,28 +250,29 @@ split does not change the computation.
 \subsection{Generation Speed}\label{sec:speed}
 Table~\ref{tab:speed} and Figure~\ref{fig:speed} compare three configurations on the same kernels: the unmodified engine, our
 WebAssembly split, and the engine's own separate-process split (its parser in an ordinary native process, the kernels in the
-upstream \texttt{ggml-rpc-server} behind TCP loopback). Each runs on the CPU (8 threads) and on the GPU (RTX 3060 Laptop, Vulkan),
-with 6 interleaved rounds per model, a 128-token generation after an untimed warm-up, and the checker on. All configurations
-produce the same text.
+upstream \texttt{ggml-rpc-server} behind TCP loopback). Runs are interleaved, generate 128 tokens after an untimed warm-up, and
+have the checker on; the CPU uses 8 threads and 20 rounds per model, the GPU (RTX 3060 Laptop, Vulkan) 6 rounds. Every run of
+every configuration produced the same text. Intervals are 95\% bootstrap intervals of the change in median throughput.
 
-On the CPU every 95\% interval of the change includes zero for both splits; the medians are 3.4--7.6\% below native for ours and
-1.1--9.8\% for the process split. On the GPU, where a token takes only 4--11\,ms, both splits have a clear cost: 5.6--8.5\% for
-ours and 8.4--13.7\% for the process split, whose intervals do not overlap ours on the two smaller models. An earlier 12-run CPU
-measurement with the first checker found $-2.2$\%, $+1.0$\% and $+2.2\%$; its 15.9\% prompt-processing slowdown on the 3B model
-does not reproduce here ($-7.5$\%, interval $-26.1$ to $+9.5$). Loading is slower because the host copies weights rather than
-mapping the file (\sect{sec:limits}).
+On the CPU our split costs 3.7\% (interval $-7.6$ to $-1.6$) and 2.7\% ($-4.2$ to $-0.4$) on the 0.5B and 1.5B models; the process
+split costs 8.2\% and 8.3\%. On the 3B model both splits are faster than native, by 5.8\% ($+3.3$ to $+8.3$) and 6.1\%. We have
+not isolated why. Both splits copy weights into the server's own anonymous memory rather than mapping the file, which changes
+how weight memory is paged; we report the effect rather than claim it. Prompt processing changes by $-6.9$\% to $+0.8$\% for our
+split, with every interval including zero; the 15.9\% prompt slowdown on the 3B model reported in an earlier measurement does not
+reproduce. On the GPU, where a token takes only 4--11\,ms, the costs are larger: 5.6--8.5\% for ours and 8.4--13.7\% for the
+process split.
 
 \begin{table}[t]
-  \caption{Generation throughput (tokens/s, median of 6 interleaved runs) and change against native. Same kernels in every
-  column; identical output in every configuration.}\label{tab:speed}
+  \caption{Generation throughput (tokens/s, medians) and change against native. CPU: 20 interleaved rounds; GPU: 6. Same
+  kernels in every column; identical output in every run.}\label{tab:speed}
   \small
   \begin{tabular}{@{}llrrr@{}}
     \toprule
      & Model & Native & Wasm split & Process split \\
     \midrule
-    CPU & Qwen2.5 0.5B & 82.7 & 76.3 ($-7.6$\%) & 74.6 ($-9.8$\%) \\
-        & Qwen2.5 1.5B & 33.0 & 31.7 ($-3.9$\%) & 32.7 ($-1.1$\%) \\
-        & Qwen2.5 3B   & 18.9 & 18.3 ($-3.4$\%) & 18.5 ($-2.4$\%) \\
+    CPU & Qwen2.5 0.5B & 85.1 & 81.9 ($-3.7$\%) & 78.1 ($-8.2$\%) \\
+        & Qwen2.5 1.5B & 38.5 & 37.5 ($-2.7$\%) & 35.3 ($-8.3$\%) \\
+        & Qwen2.5 3B   & 18.3 & 19.4 ($+5.8$\%) & 19.4 ($+6.1$\%) \\
     \midrule
     GPU & Qwen2.5 0.5B & 241.4 & 220.9 ($-8.5$\%) & 208.4 ($-13.7$\%) \\
         & Qwen2.5 1.5B & 162.4 & 153.4 ($-5.6$\%) & 145.9 ($-10.2$\%) \\
@@ -287,8 +289,8 @@ mapping the file (\sect{sec:limits}).
 \end{figure}
 
 \subsection{Memory}\label{sec:mem}
-The sandbox's linear memory peaks at 85, 95 and 110\,MB for the 0.5B, 1.5B and 3B models, a nearly flat cost across model files
-of 0.5 to 2.1\,GB, because weights bypass it (Figure~\ref{fig:mem}). On the CPU the whole process's peak proportional set size
+The sandbox reserves 85, 95 and 110\,MB of linear memory for the 0.5B, 1.5B and 3B models and keeps 34, 35 and 36\,MB of it
+resident, a nearly flat cost across model files of 0.5 to 2.1\,GB, because weights bypass it (Figure~\ref{fig:mem}). On the CPU the whole process's peak proportional set size
 (PSS, which divides shared pages among their users) is 209--222\,MB above the unmodified engine, because the host copies weights
 into its own buffers while the engine maps the file. This is a cost of isolation; mapping weights on the host would reduce it.
 On the GPU, where weights live in device memory, the split's process uses 372--381\,MB against 617--\num{2152}\,MB for the engine,
@@ -296,7 +298,8 @@ which also maps the model file.
 
 \begin{figure}[t]
   \centering\includegraphics[width=\columnwidth]{figs/memory.pdf}
-  \caption{Sandbox memory against model file size. The sandbox stays near 100\,MB because weights never enter it.}
+  \caption{Sandbox memory against model file size: linear memory reserved and resident. It stays flat because weights never
+  enter the sandbox.}
   \label{fig:mem}
 \end{figure}
 
@@ -336,29 +339,33 @@ of five advisory families by reverting each public fix. That attempt gave no con
 depth, and removing the single guard each advisory added does not reproduce corruption, because the loader's own file-bounds
 check catches the malformed metadata. Even the vulnerable native build was never corrupted.
 
-We therefore use a planted bug, the standard method when real bugs are patched. A separate test program parses a file with
-llama.cpp's real GGUF parser, allocates a table sized by one metadata value, and writes a second metadata value at an index taken
-from the file without a bounds check: an out-of-bounds heap write driven by model metadata, the class of the published
-vocabulary and tokenizer advisories. The same source is built natively, where it runs next to a host secret, and to
-WebAssembly, where it runs in the sandbox and the secret is in the host. We give the attacker the best case: address-space
-randomisation is disabled and the exact addresses of the secret and the table are known.
+We therefore use a planted bug, the standard method when real bugs are patched, and plant it in the production pipeline
+itself. A patched copy of llama.cpp's own GGUF parser (\texttt{gguf.cpp}) is linked into two test builds of the unmodified
+engine: the native engine, and our sandboxed guest. After the metadata is parsed, if two extra keys are present, the parser
+writes one key's value into a 16-entry heap table at an index given by the other, with no bounds check: an out-of-bounds heap
+write driven by model metadata, the class of the published vocabulary and tokenizer advisories. We add the two keys to a real
+model file (Qwen2.5 0.5B) and run the full pipeline: load, tokenize, generate. The attacker gets the best case: address-space
+randomisation is disabled and the exact addresses of a host secret and of the table are known.
 
-Natively, the targeted write overwrote the host secret, and the program carried on with no error. In the sandbox the same
-write trapped inside the guest and the secret was intact. Over \num{1000} random write targets, the native loader crashed the
-host process all \num{1000} times; the sandboxed loader trapped inside the guest all \num{1000} times, with no host crash and
-no corruption (Table~\ref{tab:contain}). An access self-test agrees: from inside the sandbox only the model folder is
-reachable, read-only, and 8 of 8 escape attempts were denied.
+With harmless key values both builds load the model and generate the same text. With the attack values, the native engine
+overwrote the host secret and still answered the prompt correctly, so nothing visible went wrong. The sandboxed engine trapped
+inside the guest and the secret was intact. Over 200 random write targets, the native engine crashed every time; in the
+sandbox 199 writes trapped inside the guest and one landed in the guest's own memory, with no host crash and no corruption in
+any run (Table~\ref{tab:contain}). A standalone version of the test, run \num{1000} times, gives the same split. An access
+self-test agrees: from inside the sandbox only the model folder is reachable, read-only, and 8 of 8 escape attempts were
+denied.
 
 \begin{table}[t]
-  \caption{A planted metadata-driven heap write, native versus sandboxed. Address-space randomisation off; the attacker knows
-  the addresses.}\label{tab:contain}
+  \caption{A planted metadata-driven heap write in llama.cpp's GGUF parser, in the full engine on a real model, native versus
+  sandboxed. Address-space randomisation off; the attacker knows the addresses.}\label{tab:contain}
   \small
   \begin{tabular}{@{}lll@{}}
     \toprule
-    Test & Native & Sandboxed \\
+    Test & Native engine & Sandboxed engine \\
     \midrule
-    Targeted at host secret & secret overwritten & guest trap, intact \\
-    \num{1000} random targets & \num{1000} host crashes & \num{1000} guest traps \\
+    Targeted at host secret & secret overwritten, & guest trap, \\
+     & output still correct & secret intact \\
+    200 random targets & 200 host crashes & 199 traps, 1 in guest \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -368,9 +375,8 @@ A natural objection is to run the cold path in a separate process. llama.cpp alr
 server, which we ran end to end in \sect{sec:speed}. Inference crosses the sandbox-host boundary about 7.9 times per generated
 token, because the compute graph is cached after the first token and later tokens send only a small recompute request and a few
 tensor transfers. A crossing costs 1.7\,ns in-process against 8.7 to 21\,\textmu s across a process boundary, which predicts
-0.07 to 0.17\,ms extra per token. On the CPU, where a token takes 12--55\,ms, that is invisible, and both splits are within noise
-of native. On the GPU it is not: the process split costs 0.2--0.3\,ms more per token than ours and is 8.4--13.7\% slower than
-native against our 5.6--8.5\%.
+0.07 to 0.17\,ms extra per token. Measured end to end the gap is larger than that estimate: the process split costs about
+8\% on the CPU for the two smaller models against our 2.7--3.7\%, and 8.4--13.7\% on the GPU against our 5.6--8.5\%.
 
 \begin{table}[t]
   \caption{Cost of one more tenant. Weights and kernels are shared on the host, so a tenant adds one sandbox (or parser
@@ -385,20 +391,24 @@ native against our 5.6--8.5\%.
     Process (\texttt{fork}) & -- & 0.64\,ms \\
     Container (Docker) & 0.37\,MB\textsuperscript{a} & 514\,ms \\
     \midrule
-    \multicolumn{3}{@{}l}{\emph{With a model loaded (Qwen2.5 0.5B / 1.5B / 3B)}} \\
-    WebAssembly guest & 85 / 95 / 110\,MB & \\
-    Parser process (PSS) & 193 / 237 / 298\,MB & \\
+    \multicolumn{3}{@{}l}{\emph{Private memory after generation (Qwen2.5 0.5B / 1.5B / 3B)}} \\
+    WebAssembly guest & 34 / 35 / 36\,MB & \\
+    Parser process & 51 / 53 / 55\,MB & \\
     \bottomrule
   \end{tabular}\\[2pt]
   {\footnotesize \textsuperscript{a}Container cgroup only; the per-container runtime process runs as root and could not be
-  measured without privileges.}
+  measured without privileges. Guest: resident pages of its linear memory. Process: anonymous memory, excluding code a
+  second process would share.}
 \end{table}
 
 Table~\ref{tab:density} gives the per-tenant cost. An empty WebAssembly sandbox adds about 10\,kB of host memory (resident-set
 growth while holding 50 and 200 live instances) and is instantiated in 0.020\,ms; a fork takes 32$\times$ longer and a container
-four orders of magnitude longer. With a model loaded, the guest's linear memory is 85--110\,MB, while the equivalent parser
-process occupies 193--298\,MB of proportional set size, about 2.3--2.7$\times$ more, because each process carries its own copy of
-the engine's code, allocator and runtime state. An idle container's own cgroup holds only about
+four orders of magnitude longer. We compare loaded tenants with one metric on both sides, memory private to that
+tenant: the resident pages of the guest's linear memory, and the parser process's anonymous memory, which excludes code a second
+process would share. After generation the guest holds 34--36\,MB and the parser process 51--55\,MB, about 1.5$\times$ more. The
+guest reserves 85--110\,MB of linear memory but touches less than half of it. While loading, the parser process peaks at
+193--298\,MB because upstream's client streams every weight through its own memory; a process split could avoid that with
+host-side file reads like ours, so we do not count it as a property of processes. An idle container's own cgroup holds only about
 0.4\,MB; its cost is in start-up time and in the separate process it must still run.
 
 Two qualifications apply. Our checker, R1 and R8 are not specific to WebAssembly and could be added to a process split; the
@@ -438,7 +448,7 @@ use all eight cores.
 
 \section{Limitations and Future Work}\label{sec:limits}
 The results are from one laptop with one CPU and one GPU; other GPUs and backends (CUDA, Metal) are untested. The host
-checks every command, but the checker's rules cover the 15 operations our seven models use, so a model with new operations
+checks every command, but the checker's rules cover the 14 operations our seven models use, so a model with new operations
 needs new rules before it can run. Containment is shown with a planted bug rather than a live exploit of a published advisory,
 because the current engine's defence in depth stops single-guard re-injection and we decline to build working exploits. A
 concurrent multi-tenant server exists only as the measurements of \sect{sec:proc}. The HTTP server is not sandboxed. The
@@ -460,16 +470,15 @@ control logic, or the whole engine, in the sandbox, the inverse of our split.
 \paragraph{Isolating the parser, and untrusted models.} The closest attempt we found is an unmerged community pull request that
 parses the model in a separate process~\cite{lisa}; it shares our intent but is process-based, Linux-only, and comes without an
 evaluation. Upstream guidance recommends a container or similar sandbox~\cite{llamacppsec}, which \sect{sec:proc} shows costs about
-514\,ms per instance to start. Faasm shows WebAssembly fault isolation with shared memory for serverless functions~\cite{faasm},
-and Yu et al.\ show that WebAssembly containers can still exhaust shared host resources~\cite{wasmcontainers}, a threat we leave
+514\,ms per instance to start. Yu et al.\ show that WebAssembly containers can still exhaust shared host resources~\cite{wasmcontainers}, a threat we leave
 out of scope.
 
 \section{Conclusion}
 The dangerous part of a local inference engine is not the part that does the work. By confining model parsing, tokenization and
 graph construction in WebAssembly and trusting only the tensor kernels behind a checked graph interface, a prototype on llama.cpp
 preserves exact output on CPU and GPU at near-native speed, traps a planted parser bug that corrupts the host natively, and
-reduces 827 unsafe outcomes on its new interface to zero. Against the engine's own process split it is faster on the GPU and
-needs less than half the memory per tenant. The mechanism is not new. Its application to an inference engine, the tensor-graph
+reduces 827 unsafe outcomes on its new interface to zero. Against the engine's own process split it is faster on CPU and GPU
+and needs about a third less memory per tenant. The mechanism is not new. Its application to an inference engine, the tensor-graph
 interface it requires, and a measured account of where WebAssembly helps are.
 
 \bibliographystyle{ACM-Reference-Format}

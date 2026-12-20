@@ -15,7 +15,20 @@ extern "C" ggml_backend_reg_t se_cpu_stub_reg(void);
 
 static double now_s() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
+#ifdef SE_NATIVE
+// Containment test only (eval/containment): host state a parser bug would like to overwrite. In the native engine the
+// parser runs in the same process, so this is reachable; in the split it lives in host/main.cpp instead.
+volatile uint64_t se_host_canary = 0x5AFE5AFE5AFE5AFEull;
+static void se_report_canary() {
+    fprintf(stderr, "HOST SECRET: 0x%016llx (%s)\n", (unsigned long long) se_host_canary,
+            se_host_canary == 0x5AFE5AFE5AFE5AFEull ? "intact" : "CORRUPTED");
+}
+#endif
+
 int main(int argc, char ** argv) {
+#ifdef SE_NATIVE
+    if (getenv("SE_CANARY")) { fprintf(stderr, "HOST SECRET at 0x%llx\n", (unsigned long long) (uintptr_t) &se_host_canary); }
+#endif
     if (argc < 2) { fprintf(stderr, "usage: guest MODEL [PROMPT] [N_PREDICT] [N_PROMPT_REPEAT]\n"); return 2; }
     const char * model_path = argv[1];
     std::string prompt = argc > 2 ? argv[2] : "The capital of France is";
@@ -112,5 +125,8 @@ int main(int argc, char ** argv) {
     printf("RESULT load_s=%.3f prompt_tokens=%d prompt_tps=%.2f gen_tokens=%d gen_tps=%.2f\n",
            t_load, (int) tokens.size(), tokens.size() / t_prompt, n_gen, n_gen / t_gen);
     fflush(stdout);
+#ifdef SE_NATIVE
+    if (getenv("SE_CANARY")) se_report_canary();
+#endif
     _Exit(0);   // skip teardown; the host owns all tensor memory
 }

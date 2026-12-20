@@ -1,5 +1,20 @@
 # End-to-end containment with a planted bug (20 Dec 2026)
 
+**Two versions.** (1) In the real inference pipeline (main result, `run_containment_real.sh`): the bug is planted in a
+patched copy of llama.cpp's own GGUF parser, linked into test builds of the unmodified native engine and of our sandboxed
+guest, which then load a real model (Qwen2.5 0.5B, two metadata keys added) and generate text. (2) A standalone test program
+(below), run 1,000 times. Both give the same split.
+
+| Real pipeline | Native engine | Sandboxed engine |
+|---|---|---|
+| Harmless key values | loads and answers "Paris..." | loads and answers "Paris..." (same text) |
+| Targeted write at the host secret | secret overwritten, and the engine still answers correctly | guest trap; host secret intact |
+| 200 random write targets | 200 host crashes (SIGSEGV) | 199 guest traps, 1 write landed in guest memory; 0 host crashes or corruption |
+
+Build: `build_planted_engine.sh` (outputs gitignored; the llama.cpp tree is never modified). Output: `results_real.txt`.
+
+## Standalone version
+
 **Why a planted bug.** Re-injecting the published advisories (eval/attacks/) gave a negative result: the current engine's
 layered checks stop every single-guard re-injection, so the vulnerable native engine was never corrupted either. That
 leaves no contrast to measure. The standard way to evaluate a sandbox in that situation is a planted bug: a defect of a

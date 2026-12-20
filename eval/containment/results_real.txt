@@ -1,0 +1,12 @@
+== benign index: native output  Paris. It is | split output  Paris. It is
+== targeted, native
+OUTPUT:  Paris. It is the largest city in Europe and the second
+HOST SECRET: 0x4141414141414141 (CORRUPTED)
+exit=0
+== targeted, split
+    1: wasm trap: out of bounds memory access
+HOST SECRET: 0x5afe5afe5afe5afe (intact)
+== sweep of 200 random targets, real pipeline
+native host-crashed(sig11) 200
+split  write-stayed-in-guest 1
+split  guest-trapped 199

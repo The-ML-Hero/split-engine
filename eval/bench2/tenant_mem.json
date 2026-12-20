@@ -1,0 +1,32 @@
+{
+ "qwen2.5-0.5b-instruct-q4_k_m": {
+  "proc_peak_pss_mb": 193.025390625,
+  "proc_peak_uss_mb": 192.7109375,
+  "proc_end_pss_mb": 54.509765625,
+  "proc_end_uss_mb": 54.203125,
+  "proc_end_anon_mb": 51.265625,
+  "guest_rss_mb": 33.6,
+  "guest_pss_mb": 33.6,
+  "guest_reserved_mb": 85.4
+ },
+ "qwen2.5-1.5b-instruct-q4_k_m": {
+  "proc_peak_pss_mb": 237.814453125,
+  "proc_peak_uss_mb": 237.50390625,
+  "proc_end_pss_mb": 56.056640625,
+  "proc_end_uss_mb": 55.74609375,
+  "proc_end_anon_mb": 52.67578125,
+  "guest_rss_mb": 34.8,
+  "guest_pss_mb": 34.8,
+  "guest_reserved_mb": 94.8
+ },
+ "qwen2.5-3b-instruct-q4_k_m": {
+  "proc_peak_pss_mb": 298.4443359375,
+  "proc_peak_uss_mb": 298.140625,
+  "proc_end_pss_mb": 57.9189453125,
+  "proc_end_uss_mb": 57.609375,
+  "proc_end_anon_mb": 54.953125,
+  "guest_rss_mb": 36.2,
+  "guest_pss_mb": 36.2,
+  "guest_reserved_mb": 110.3
+ }
+}

@@ -9,7 +9,7 @@ pages divided among sharers, so summing processes does not double count) over th
   wasm-split    host/host or host/host-vk running guest/guest.wasm (ours, checker on)
   proc-split    eval/native_rpc_main (ordinary native parser process) -> TCP loopback -> upstream ggml-rpc-server
 
-Usage: bench2.py OUT.json [ROUNDS]. GPU runs are restricted to the RTX 3060 (GGML_VK_VISIBLE_DEVICES=1).
+Usage: bench2.py OUT.json [ROUNDS]; ONLY=cpu or ONLY=gpu limits the configurations. GPU runs are restricted to the RTX 3060 (GGML_VK_VISIBLE_DEVICES=1).
 """
 import json, os, re, signal, subprocess, sys, time
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -82,6 +82,7 @@ def configs(model):
 res = {}
 for model in MODELS:
     cs = configs(model)
+    if os.environ.get('ONLY'): cs = {k: v for k, v in cs.items() if k.startswith(os.environ['ONLY'] + '/')}
     for rnd in range(ROUNDS):
         for name, fn in cs.items():
             r = fn(); res.setdefault(model, {}).setdefault(name, []).append(r)

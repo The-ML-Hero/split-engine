@@ -90,7 +90,7 @@ Stop conditions: M2 not reached after two weeks of effort, or M4 worse than 10%.
 - 19 Dec: reading the CPU kernels: row-index checks are GGML_ASSERT (abort the process); several shape invariants are plain assert(),
   removed in release builds. Nodes run only if the guest sets GGML_TENSOR_FLAG_COMPUTE. Cached graphs are re-run without re-checking
   buffers (upstream advisory CVE-2026-39909 is a use-after-free there).
-- 19 Dec: M5 graph checker (`host/se_check.cpp`), run before every graph execution including re-runs. Allow-list of the 15 operations,
+- 19 Dec: M5 graph checker (`host/se_check.cpp`), run before every graph execution including re-runs. Allow-list of the 15 operations [correction 20 Dec: 14 operations plus graph inputs (op NONE); 15 counted NONE],
   per-operation shape and type rules from ggml's constructors, canonical strides for computed tensors, view extents and offsets
   (views record the outermost tensor as parent), overflow-safe bounds against live session buffers, index values for row gather and
   scatter. Operation rules and index checks apply to nodes that will run (COMPUTE flag); memory checks apply to every tensor.
