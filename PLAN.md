@@ -33,7 +33,7 @@ file offset and never copies weights into its own memory.
 | M4 | Speed | In-process split within 10% of native generation speed on 0.5B and 1.5B models | **pass 10 Nov** on one laptop (suite 1); repeat on other machines |
 | M5 | Checker | Host rejects malformed requests; replays of the 4 RPC advisories are blocked | **done for graphs 19 Dec**: 0 unsafe of 4,812 fuzzed, vs 827 of 5,400 without; other commands and R1 open |
 | M6 | Containment | Public proof-of-concept files for old GGUF bugs are contained by the sandbox | **started 19 Dec**: architecture + one re-injection demo (host survived); working exploits deliberately not built |
-| M7 | Baselines | Process sandbox, container, whole-engine-in-Wasm measured on the same workloads | pending |
+| M7 | Baselines | Process sandbox, container, whole-engine-in-Wasm measured on the same workloads | **started 20 Dec**: boundary + startup measured (`eval/baselines/`); whole-engine-in-Wasm still to do |
 | M8 | Devices | Lab PCs, Raspberry Pi, laptop GPU | pending |
 
 Stop conditions: M2 not reached after two weeks of effort, or M4 worse than 10%.
@@ -109,6 +109,12 @@ Stop conditions: M2 not reached after two weeks of effort, or M4 worse than 10%.
   vulnerable native is stopped by a downstream bounds check; vulnerable parser in the sandbox faults with 0 host memory errors
   (host survived). Working exploits that bypass the engine's other defences were deliberately not built; see `eval/attacks/RESULTS.md`
   for the honest scope. Engine restored to baseline after the experiment.
+- 20 Dec: literature read (~16 searches) and novelty writeup `docs/related-work.md`. No paper found doing the parser-side
+  split for an inference engine; mechanism is RLBox/Gobi (2019-2020); closest intent is the LiSa-LLM process-based PR.
+- 20 Dec: baseline measurement `eval/baselines/RESULTS.md`. Per-token boundary cost: ~7.9 crossings/token; a process split
+  adds +0.07 to +0.17 ms/token (under ~1.3%), so process and in-process Wasm are close on overhead. Instantiation:
+  Wasm 0.020 ms vs fork+exec 0.64 ms vs docker 514 ms. Honest conclusion: the Wasm case is density + portability + uniform
+  isolation, not per-token speed; a process split is a fair alternative for single-tenant desktop use.
 
 ## Known gaps in the prototype (must be fixed before any claim in the paper)
 

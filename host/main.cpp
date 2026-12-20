@@ -94,6 +94,21 @@ int main(int argc, char ** argv) {
     auto t0 = std::chrono::steady_clock::now();
     auto module = Module::compile(engine, bytes).unwrap();
     double t_compile = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    if (const char * bn = getenv("SE_BENCH_INSTANTIATE")) {
+        // Measure fresh instantiation of the already-compiled module (fresh Store each time), the per-tenant cost.
+        long N = atol(bn); double acc = 0;
+        for (long i = 0; i < N; i++) {
+            Store s2(engine);
+            WasiConfig w2; w2.inherit_stderr(); w2.argv({"g"}); w2.preopen_dir(model_dir, "/models", false);
+            s2.context().set_wasi(std::move(w2)).unwrap();
+            auto b = std::chrono::steady_clock::now();
+            Instance inst = linker.instantiate(s2, module).unwrap();
+            acc += std::chrono::duration<double>(std::chrono::steady_clock::now() - b).count();
+            (void) inst;
+        }
+        fprintf(stderr, "host: wasm compile %.3fs, instantiate %.3f ms/instance (%ld samples)\n", t_compile, acc / N * 1e3, N);
+        _Exit(0);
+    }
     linker.module(store, "", module).unwrap();
     auto start = linker.get_default(store, "").unwrap();
     auto result = start.call(store, {});

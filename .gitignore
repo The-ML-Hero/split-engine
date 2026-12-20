@@ -33,3 +33,4 @@
 /eval/attacks/run_families.sh
 /eval/attacks/inputs/
 /eval/attacks/reinject/
+/eval/baselines/boundary_bench
