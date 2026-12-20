@@ -33,7 +33,7 @@ file offset and never copies weights into its own memory.
 | M4 | Speed | In-process split within 10% of native generation speed on 0.5B and 1.5B models | **pass 10 Nov** on one laptop (suite 1); repeat on other machines |
 | M5 | Checker | Host rejects malformed requests; replays of the 4 RPC advisories are blocked | **done for graphs 19 Dec**: 0 unsafe of 4,812 fuzzed, vs 827 of 5,400 without; other commands and R1 open |
 | M6 | Containment | Public proof-of-concept files for old GGUF bugs are contained by the sandbox | **started 19 Dec**: architecture + one re-injection demo (host survived); working exploits deliberately not built |
-| M7 | Baselines | Process sandbox, container, whole-engine-in-Wasm measured on the same workloads | **started 20 Dec**: boundary + startup measured (`eval/baselines/`); whole-engine-in-Wasm still to do |
+| M7 | Baselines | Process sandbox, container, whole-engine-in-Wasm measured on the same workloads | **done 20 Dec**: boundary, startup, per-instance density, and whole-engine-in-Wasm all measured (`eval/baselines/`) |
 | M8 | Devices | Lab PCs, Raspberry Pi, laptop GPU | pending |
 
 Stop conditions: M2 not reached after two weeks of effort, or M4 worse than 10%.
@@ -115,6 +115,12 @@ Stop conditions: M2 not reached after two weeks of effort, or M4 worse than 10%.
   adds +0.07 to +0.17 ms/token (under ~1.3%), so process and in-process Wasm are close on overhead. Instantiation:
   Wasm 0.020 ms vs fork+exec 0.64 ms vs docker 514 ms. Honest conclusion: the Wasm case is density + portability + uniform
   isolation, not per-token speed; a process split is a fair alternative for single-tenant desktop use.
+- 20 Dec: whole-engine-in-WebAssembly baseline (`eval/baselines/build_and_run_fullwasm.sh`, `density_and_fullwasm.md`). Built the
+  entire engine incl. CPU kernels (SIMD128) to Wasm. Single-thread generation: split within a few percent of native; whole engine
+  in Wasm 2.3x (0.5B) to 3.8x (1.5B) slower; prompt (compute-bound) 4.4x-6.4x slower. Justifies keeping kernels native.
+- 20 Dec: per-instance density (`SE_BENCH_HOLD` in the host). An empty Wasm guest instance adds ~0.01 MB host RSS (50 and 200 held);
+  a forked process ~5 MB; instantiation 0.02 vs 0.64 ms. Multi-tenant density is the why-Wasm argument; full concurrent server is future work.
+- 20 Dec: paper rewritten as two-column submission format with both experiments (`paper/make_paper.py` -> `paper/paper.pdf`).
 
 ## Known gaps in the prototype (must be fixed before any claim in the paper)
 

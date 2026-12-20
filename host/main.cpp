@@ -109,6 +109,23 @@ int main(int argc, char ** argv) {
         fprintf(stderr, "host: wasm compile %.3fs, instantiate %.3f ms/instance (%ld samples)\n", t_compile, acc / N * 1e3, N);
         _Exit(0);
     }
+    if (const char * bn = getenv("SE_BENCH_HOLD")) {
+        // Hold N instances live in one process and report resident memory, to measure per-instance density.
+        long N = atol(bn);
+        auto rss = [] { FILE * f = fopen("/proc/self/status", "r"); char l[256]; long kb = 0;
+            while (f && fgets(l, sizeof l, f)) if (sscanf(l, "VmRSS: %ld kB", &kb) == 1) break; if (f) fclose(f); return kb; };
+        long base = rss();
+        std::vector<Store> stores; std::vector<Instance> insts; stores.reserve(N);
+        for (long i = 0; i < N; i++) {
+            stores.emplace_back(engine);
+            WasiConfig w2; w2.argv({"g"}); w2.preopen_dir(model_dir, "/models", false);
+            stores.back().context().set_wasi(std::move(w2)).unwrap();
+            insts.push_back(linker.instantiate(stores.back(), module).unwrap());
+        }
+        long held = rss();
+        fprintf(stderr, "host: held %ld instances, RSS %ld->%ld kB, %.2f MB/instance\n", N, base, held, (held - base) / 1024.0 / N);
+        _Exit(0);
+    }
     linker.module(store, "", module).unwrap();
     auto start = linker.get_default(store, "").unwrap();
     auto result = start.call(store, {});

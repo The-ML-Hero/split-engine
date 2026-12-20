@@ -34,3 +34,5 @@
 /eval/attacks/inputs/
 /eval/attacks/reinject/
 /eval/baselines/boundary_bench
+/build-fullwasm/
+/eval/baselines/fullwasm.wasm
