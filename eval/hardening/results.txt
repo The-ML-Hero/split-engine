@@ -1,0 +1,13 @@
+== R1 address audit (8 generated tokens)
+pre-R1 host: [addr-audit] 6 host pointers in 5470398 scanned positions
+current host: [addr-audit] 0 host pointers in 5470398 scanned positions
+== R8 attack: set, R8 on
+[se_check] set_tensor into a weight buffer rejected
+host: guest failed: error while executing at wasm backtrace:
+== R8 attack: set, R8 off
+RESULT: 896 of 896 weight values overwritten
+== R8 attack: graph, R8 on
+[se_check] graph rejected: writes into a weight buffer (R8) (tensor 'node_0', op SCALE)
+host: guest failed: error while executing at wasm backtrace:
+== R8 attack: graph, R8 off
+RESULT: 896 of 896 weight values overwritten

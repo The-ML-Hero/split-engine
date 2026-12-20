@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -20,9 +21,11 @@ void se_pipe_push(const uint8_t * p, size_t n);
 size_t se_pipe_pull(uint8_t * p, size_t cap);
 void se_pipe_connect();
 void se_pipe_close();
+void se_print_cmd_times();
 
 using namespace wasmtime;
 
+static double se_wait_s = 0;
 static uint64_t n_send = 0, n_recv = 0, bytes_send = 0, bytes_recv = 0, guest_mem_max = 0;
 
 // The model file as opened by the host. The guest can only name byte ranges inside it.
@@ -31,7 +34,15 @@ extern uint64_t se_rejections, se_check_ns, se_check_calls;
 extern uint64_t se_fuzz_runs, se_fuzz_upstream_reject, se_fuzz_checker_reject, se_fuzz_accepted;
 uint64_t se_model_size = 0;
 
+// Containment test (eval/containment): a value in host memory that a sandboxed loader bug would like to overwrite.
+volatile uint64_t se_host_canary = 0x5AFE5AFE5AFE5AFEull;
+static void se_report_canary() {
+    if (getenv("SE_CANARY")) fprintf(stderr, "HOST SECRET: 0x%016llx (%s)\n", (unsigned long long) se_host_canary,
+                                     se_host_canary == 0x5AFE5AFE5AFE5AFEull ? "intact" : "CORRUPTED");
+}
+
 int main(int argc, char ** argv) {
+    if (getenv("SE_CANARY")) { fprintf(stderr, "HOST SECRET at 0x%llx\n", (unsigned long long) (uintptr_t) &se_host_canary); }
     if (argc < 4) { fprintf(stderr, "usage: host GUEST.wasm MODEL_DIR GUEST_ARGS...\n"); return 2; }
     const char * wasm_path = argv[1];
     const char * model_dir = argv[2];
@@ -81,8 +92,26 @@ int main(int argc, char ** argv) {
         auto mem = std::get<Memory>(*caller.get_export("memory")).data(caller.context());
         if ((uint64_t) ptr + cap > mem.size()) { fprintf(stderr, "host: guest recv out of bounds\n"); abort(); }
         if (getenv("SE_TRACE")) fprintf(stderr, "host: recv wait cap=%u\n", cap);
+        const auto se_w0 = std::chrono::steady_clock::now();
         size_t n = se_pipe_pull(mem.data() + ptr, cap);
+        se_wait_s += std::chrono::duration<double>(std::chrono::steady_clock::now() - se_w0).count();
         n_recv++; bytes_recv += n;
+        if (getenv("SE_ADDR_AUDIT")) {
+            // R1 audit: count 8-byte values (at any offset) in what the guest receives that point into a host mapping.
+            static uint64_t hits = 0, scanned = 0;
+            std::vector<std::pair<uint64_t, uint64_t>> maps;
+            if (FILE * mf = fopen("/proc/self/maps", "r")) {
+                unsigned long long a, b; char line[512];
+                while (fgets(line, sizeof line, mf)) if (sscanf(line, "%llx-%llx", &a, &b) == 2) maps.emplace_back(a, b);
+                fclose(mf);
+            }
+            for (size_t i = 0; i + 8 <= n; i++) {
+                uint64_t v; memcpy(&v, mem.data() + ptr + i, 8); scanned++;
+                if (v < 0x10000) continue;
+                for (auto & m : maps) if (v >= m.first && v < m.second) { hits++; break; }
+            }
+            fprintf(stderr, "[addr-audit] %llu host pointers in %llu scanned positions\n", (unsigned long long) hits, (unsigned long long) scanned);
+        }
         return (uint32_t) n;
     }).unwrap();
 
@@ -131,6 +160,8 @@ int main(int argc, char ** argv) {
     auto result = start.call(store, {});
     fprintf(stderr, "host: wasm compile %.2fs, sends %llu (%.1f MB), recvs %llu (%.1f MB), guest memory high-water %.1f MB\n", t_compile,
             (unsigned long long) n_send, bytes_send / 1e6, (unsigned long long) n_recv, bytes_recv / 1e6, guest_mem_max / 1e6);
+    se_print_cmd_times();
+    fprintf(stderr, "host: guest waited on host %.3f s in total\n", se_wait_s);
     fprintf(stderr, "host: checker %llu graphs, %.1f us per graph, %llu rejected\n", (unsigned long long) se_check_calls,
             se_check_calls ? se_check_ns / 1e3 / se_check_calls : 0.0, (unsigned long long) se_rejections);
     if (se_fuzz_runs) fprintf(stderr, "host: fuzz %llu malformed graphs: %llu refused by upstream parsing, %llu refused by checker, %llu accepted and run\n",
@@ -139,11 +170,11 @@ int main(int argc, char ** argv) {
         auto err = result.err();
         int32_t status = 0;
         if (auto * e = std::get_if<Error>(&err.data)) {
-            if (auto code = e->i32_exit()) _Exit(*code);
+            if (auto code = e->i32_exit()) (se_report_canary(), _Exit)(*code);
         }
         fprintf(stderr, "host: guest failed: %s\n", err.message().c_str());
         (void) status;
-        _Exit(1);
+        (se_report_canary(), _Exit)(1);
     }
-    _Exit(0);
+    (se_report_canary(), _Exit)(0);
 }

@@ -31,20 +31,30 @@ ax.set_xlabel('Published security advisories (13 total)')
 ax.xaxis.grid(True, color=GRID, lw=0.5); ax.set_axisbelow(True); ax.spines['left'].set_visible(False); ax.tick_params(axis='y', length=0)
 save(fig, 'advisories.pdf')
 
-# Figure 2: generation speed, one panel per model
-fig, axes = plt.subplots(1, 3, figsize=(W, 1.55))
-for ax, (key, name) in zip(axes, models):
-    e = S[key]
-    for x, mode, col in [(0, 'native_same', BLUE), (1, 'split', ORANGE)]:
-        g = e[mode]['gen_all']; m = e[mode]['gen']
-        ax.bar(x, m, width=0.55, color=col)
-        ax.scatter([x + 0.38] * len(g), g, s=3, color=col, lw=0, zorder=3)
-        ax.text(x, m * 1.03, f'{m:.1f}', ha='center', va='bottom', fontsize=6.5)
-    ax.set_xticks([0, 1]); ax.set_xticklabels(['Native', 'Split']); ax.tick_params(axis='x', length=0)
-    ax.set_xlim(-0.5, 1.65); ax.set_ylim(0, max(max(e['native_same']['gen_all']), max(e['split']['gen_all'])) * 1.2)
-    ax.yaxis.grid(True, color=GRID, lw=0.5); ax.set_axisbelow(True); ax.set_title(f'Qwen2.5 {name}', fontsize=7.5)
-axes[0].set_ylabel('Tokens/s')
-fig.tight_layout(w_pad=0.6); save(fig, 'speed.pdf')
+# Figure 2: generation speed relative to native, CPU and GPU, Wasm split vs process split (eval/bench2)
+import random, statistics as st
+B = json.load(open(R / 'eval/bench2/bench2.json'))
+def boot(a, b, n=4000):
+    random.seed(1); r = sorted(st.median([random.choice(b) for _ in b]) / st.median([random.choice(a) for _ in a]) for _ in range(n))
+    return r[int(.025 * n)], r[int(.975 * n)]
+fig, axes = plt.subplots(1, 2, figsize=(W, 1.7), sharey=True)
+for ax, dev in zip(axes, ['cpu', 'gpu']):
+    for mi, (key, name) in enumerate(models):
+        m = {'0.5b@8': 'qwen2.5-0.5b-instruct-q4_k_m', '1.5b@8': 'qwen2.5-1.5b-instruct-q4_k_m', '3b@8': 'qwen2.5-3b-instruct-q4_k_m'}[key]
+        nat = [x['gen_tps'] for x in B[m][f'{dev}/native']]; base = st.median(nat)
+        for k, (cfg, col) in enumerate([('wasm-split', ORANGE), ('proc-split', GREY)]):
+            v = [x['gen_tps'] for x in B[m][f'{dev}/{cfg}']]; x = mi + (k - 0.5) * 0.36
+            med = st.median(v) / base * 100; lo, hi = boot(nat, v)
+            ax.bar(x, med, width=0.34, color=col, label=['Wasm split (ours)', 'Process split'][k] if mi == 0 else None)
+            ax.errorbar(x, med, yerr=[[med - lo * 100], [hi * 100 - med]], color='#1a202c', lw=0.6, capsize=1.5)
+            ax.scatter([x] * len(v), [t / base * 100 for t in v], s=2, color='#1a202c', lw=0, zorder=3)
+    ax.axhline(100, color=BLUE, lw=0.8); ax.set_ylim(75, 112)
+    ax.set_xticks(range(3)); ax.set_xticklabels([n for _, n in models]); ax.tick_params(axis='x', length=0)
+    ax.set_title('CPU (8 threads)' if dev == 'cpu' else 'GPU (RTX 3060, Vulkan)', fontsize=7.5)
+    ax.yaxis.grid(True, color=GRID, lw=0.5); ax.set_axisbelow(True)
+axes[0].set_ylabel('% of native tokens/s')
+axes[0].legend(frameon=False, loc='lower left', fontsize=6.5, handlelength=1)
+fig.tight_layout(w_pad=0.5); save(fig, 'speed.pdf')
 
 # Figure 3: sandbox memory vs model size
 sizes = {'0.5b@8': 491.4, '1.5b@8': 1117.3, '3b@8': 2104.9}

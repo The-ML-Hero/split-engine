@@ -1,0 +1,72 @@
+{
+ "check": {
+  "total": 5400,
+  "changed": 4617,
+  "outcomes": {
+   "ran": 1568,
+   "checker-refused": 2386,
+   "upstream-refused": 1446
+  },
+  "unsafe": 0,
+  "ran_by_field": {
+   "no change": 783,
+   "data": 72,
+   "flags": 347,
+   "op": 98,
+   "view_offs": 218,
+   "strides": 33,
+   "src": 3,
+   "op_params": 14
+  },
+  "unsafe_by_field": {}
+ },
+ "nocheck": {
+  "total": 5400,
+  "changed": 4617,
+  "outcomes": {
+   "ran": 3127,
+   "upstream-refused": 1446,
+   "abort": 725,
+   "memory-error": 102
+  },
+  "unsafe": 827,
+  "ran_by_field": {
+   "no change": 783,
+   "data": 217,
+   "flags": 347,
+   "shape": 158,
+   "op": 262,
+   "strides": 391,
+   "shape+strides": 144,
+   "view_offs": 312,
+   "op_params": 256,
+   "view_src": 89,
+   "type": 99,
+   "src": 69
+  },
+  "unsafe_by_field": {
+   "type": 167,
+   "src": 12,
+   "shape": 164,
+   "op": 155,
+   "shape+strides": 204,
+   "strides": 114,
+   "op_params": 4,
+   "data": 7
+  }
+ },
+ "models": [
+  "gemma-3-1b-it-Q4_K_M",
+  "qwen2.5-0.5b-instruct-q4_k_m",
+  "smollm2-360m-instruct-q8_0"
+ ],
+ "sources": {
+  "check": "eval/fuzz3",
+  "nocheck": "eval/fuzz3"
+ },
+ "seeds": [
+  1,
+  2,
+  3
+ ]
+}

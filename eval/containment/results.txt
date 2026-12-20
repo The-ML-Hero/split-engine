@@ -1,0 +1,10 @@
+== targeted, native
+HOST SECRET: 0x4141414141414141 (CORRUPTED)
+exit=0
+== targeted, sandbox
+host: guest failed: error while executing at wasm backtrace:
+    1: wasm trap: out of bounds memory access
+HOST SECRET: 0x5afe5afe5afe5afe (intact)
+== sweep of 1000 random targets
+native  host-crashed(sig11) 1000
+sandbox guest-trapped 1000

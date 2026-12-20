@@ -7,8 +7,8 @@
 // Covered: operation allow-list (the 15 operations real model graphs use), per-operation shape and type rules
 // taken from ggml's own constructors, canonical strides for computed tensors, view extents and offsets,
 // overflow-safe size and bounds checks against live buffers, and index values for row gather and scatter.
-// Not yet covered (see paper/interface-design.md): host addresses still visible to the sandbox (R1), weight
-// buffers writable (R8), non-graph commands.
+// R8 (no node writes into a weight buffer) is checked here; R1 (no host addresses reach the guest) and R8 for
+// non-graph commands are enforced in the host RPC server (patches/make_host_rpc.py).
 #include "se_check.h"
 #include "ggml.h"
 #include "ggml-backend.h"
@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -34,6 +35,7 @@ struct ctx_t {
     std::string * why;
     std::unordered_set<const ggml_tensor *> checked;       // passed
     std::unordered_set<const ggml_tensor *> in_progress;   // on the traversal stack, to detect cycles
+    std::vector<std::pair<std::pair<const void *, uint64_t>, std::vector<uint8_t>>> dev_copies;   // device index tables read this check
 };
 
 bool fail(ctx_t & c, const ggml_tensor * t, const char * what) {
@@ -125,11 +127,30 @@ bool memory_ok(ctx_t & c, const ggml_tensor * t) {
 template <typename idx_t>
 bool indices_ok(ctx_t & c, const ggml_tensor * owner, const ggml_tensor * idx, int64_t limit) {
     if (idx->op != GGML_OP_NONE) return fail(c, owner, "row indices must be a graph input");
+    // Device (e.g. GPU) buffers are not host-addressable: copy the index tensor out first. Its extent was bounds-checked.
+    // Each table is read once per check (many layers share one), keyed by its memory.
+    const char * base = (const char *) idx->data;
+    if (!ggml_backend_buffer_is_host(idx->buffer)) {
+        uint64_t ext = 0;
+        if (!extent(idx, ext)) return fail(c, owner, "index extent");
+        const std::pair<const void *, uint64_t> key{idx->buffer, (uint64_t) (uintptr_t) idx->data};
+        const std::vector<uint8_t> * hit = nullptr;
+        for (auto & e : c.dev_copies) if (e.first == key && e.second.size() == ext) hit = &e.second;
+        const unsigned char * sh = hit ? nullptr : se_shadow_find(idx->buffer, (uint64_t) (uintptr_t) idx->data, ext);
+        if (sh) { base = (const char *) sh; goto have_base; }
+        if (!hit) {
+            c.dev_copies.emplace_back(key, std::vector<uint8_t>(ext));
+            ggml_backend_tensor_get(const_cast<ggml_tensor *>(idx), c.dev_copies.back().second.data(), 0, ext);
+            hit = &c.dev_copies.back().second;
+        }
+        base = (const char *) hit->data();
+    }
+have_base:
     for (int64_t i3 = 0; i3 < idx->ne[3]; i3++)
     for (int64_t i2 = 0; i2 < idx->ne[2]; i2++)
     for (int64_t i1 = 0; i1 < idx->ne[1]; i1++)
     for (int64_t i0 = 0; i0 < idx->ne[0]; i0++) {
-        const char * p = (const char *) idx->data + i0 * idx->nb[0] + i1 * idx->nb[1] + i2 * idx->nb[2] + i3 * idx->nb[3];
+        const char * p = base + i0 * idx->nb[0] + i1 * idx->nb[1] + i2 * idx->nb[2] + i3 * idx->nb[3];
         idx_t v;
         memcpy(&v, p, sizeof(v));
         if (v < 0 || (int64_t) v >= limit) {
@@ -356,16 +377,16 @@ bool check_tensor(ctx_t & c, const ggml_tensor * root) {
     return true;
 }
 
-struct range_t { uint64_t lo, hi; };   // [lo, hi)
+struct range_t { const void * buf; uint64_t lo, hi; };   // [lo, hi) inside one buffer (device buffers may share a fake base)
 
 range_t range_of(const ggml_tensor * t) {
     uint64_t e = 0;
     extent(t, e);   // already checked to succeed
     const uint64_t lo = (uint64_t) (uintptr_t) t->data;
-    return {lo, lo + e};
+    return {t->buffer, lo, lo + e};
 }
 
-bool overlap(range_t a, range_t b) { return a.lo < b.hi && b.lo < a.hi; }
+bool overlap(range_t a, range_t b) { return a.buf == b.buf && a.lo < b.hi && b.lo < a.hi; }
 
 bool runs(const ggml_tensor * t) {
     return t->op != GGML_OP_NONE && !is_view_op(t->op) && (t->flags & GGML_TENSOR_FLAG_COMPUTE);
@@ -385,6 +406,7 @@ bool aliasing_ok(ctx_t & c, const ggml_cgraph * graph) {
     for (int i = 0; i < n; i++) {
         const ggml_tensor * t = ggml_graph_node(const_cast<ggml_cgraph *>(graph), i);
         if (!runs(t)) continue;
+        if (!getenv("SE_NO_R8") && se_is_weight_buffer(t->buffer)) return fail(c, t, "writes into a weight buffer (R8)");
         const range_t out = range_of(t);
         for (int k = 0; k < GGML_MAX_SRC && t->src[k]; k++) {
             if (t->op == GGML_OP_SET_ROWS && k == 2) continue;   // the destination, which the result is a view of
@@ -401,7 +423,11 @@ bool aliasing_ok(ctx_t & c, const ggml_cgraph * graph) {
 
 }  // namespace
 
+unsigned long long se_check_epoch = 0;
+static std::unordered_map<const ggml_cgraph *, unsigned long long> se_verified;   // graph -> epoch of its last full pass
+
 bool se_check_graph(const ggml_cgraph * graph, se_buffer_live_fn live, void * live_ud, std::string * why) {
+    se_verified.erase(graph);
     // Test hook: reject the N-th graph, to exercise the rejection path end to end.
     static long n_seen = 0;
     static const long reject_at = getenv("SE_TEST_REJECT_AT") ? atol(getenv("SE_TEST_REJECT_AT")) : -1;
@@ -409,7 +435,7 @@ bool se_check_graph(const ggml_cgraph * graph, se_buffer_live_fn live, void * li
         if (why) *why = "test rejection";
         return false;
     }
-    ctx_t c{live, live_ud, why, {}, {}};
+    ctx_t c{live, live_ud, why, {}, {}, {}};
     const int n = ggml_graph_n_nodes(const_cast<ggml_cgraph *>(graph));
     if (n <= 0 || n > MAX_NODES) {
         if (why) *why = "node count";
@@ -423,5 +449,38 @@ bool se_check_graph(const ggml_cgraph * graph, se_buffer_live_fn live, void * li
         }
         if (!check_tensor(c, t)) return false;
     }
-    return aliasing_ok(c, graph);
+    if (!aliasing_ok(c, graph)) return false;
+    se_verified[graph] = se_check_epoch;
+    // The graph will run: drop host copies of anything it writes.
+    for (int i = 0; i < n; i++) {
+        const ggml_tensor * t = ggml_graph_node(const_cast<ggml_cgraph *>(graph), i);
+        if (runs(t)) { const range_t r = range_of(t); se_shadow_invalidate(t->buffer, r.lo, r.hi); }
+    }
+    return true;
+}
+
+static bool index_values_ok(ctx_t & c, const ggml_tensor * t) {
+    const ggml_tensor * b = t->src[1];
+    if (t->op == GGML_OP_GET_ROWS) return indices_ok<int32_t>(c, t, b, t->src[0]->ne[1]);
+    if (b->type == GGML_TYPE_I64) return indices_ok<int64_t>(c, t, b, t->src[2]->ne[1]);
+    if (b->type == GGML_TYPE_I32) return indices_ok<int32_t>(c, t, b, t->src[2]->ne[1]);
+    return fail(c, t, "index type");
+}
+
+bool se_check_graph_rerun(const ggml_cgraph * graph, se_buffer_live_fn live, void * live_ud, std::string * why) {
+    auto it = se_verified.find(graph);
+    if (it == se_verified.end() || it->second != se_check_epoch || getenv("SE_NO_FASTPATH")) return se_check_graph(graph, live, live_ud, why);
+    ctx_t c{live, live_ud, why, {}, {}, {}};
+    const int n = ggml_graph_n_nodes(const_cast<ggml_cgraph *>(graph));
+    for (int i = 0; i < n; i++) {
+        const ggml_tensor * t = ggml_graph_node(const_cast<ggml_cgraph *>(graph), i);
+        if (!runs(t)) continue;
+        if (t->op == GGML_OP_GET_ROWS && !index_values_ok(c, t)) return false;
+        if (t->op == GGML_OP_SET_ROWS && !index_values_ok(c, t)) return false;
+    }
+    for (int i = 0; i < n; i++) {
+        const ggml_tensor * t = ggml_graph_node(const_cast<ggml_cgraph *>(graph), i);
+        if (runs(t)) { const range_t r = range_of(t); se_shadow_invalidate(t->buffer, r.lo, r.hi); }
+    }
+    return true;
 }

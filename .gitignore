@@ -36,3 +36,11 @@
 /eval/baselines/boundary_bench
 /build-fullwasm/
 /eval/baselines/fullwasm.wasm
+/build-host-vk/
+/build-rpc-vk/
+/host/host-vk
+/eval/native_main_vk
+/eval/fuzz3/
+/eval/fuzz3-aborted-prefinal/
+/eval/containment/planted_native
+/eval/containment/files/

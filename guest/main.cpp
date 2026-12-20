@@ -30,7 +30,7 @@ int main(int argc, char ** argv) {
     int n_threads = 1;
 #ifdef SE_NATIVE
     n_threads = getenv("SE_THREADS") ? atoi(getenv("SE_THREADS")) : 8;
-    mp.n_gpu_layers = 0;
+    mp.n_gpu_layers = getenv("SE_NGL") ? atoi(getenv("SE_NGL")) : 0;   // SE_NGL=999 offloads everything to a GPU build
     if (getenv("SE_NOEXTRA")) mp.use_extra_bufts = false;   // disable CPU weight repacking, for numeric comparison
 #else
     ggml_backend_register(se_cpu_stub_reg());
@@ -70,6 +70,15 @@ int main(int argc, char ** argv) {
     llama_sampler * smpl = llama_sampler_chain_init(llama_sampler_chain_default_params());
     llama_sampler_chain_add(smpl, llama_sampler_init_greedy());
 
+    if (argc > 6 && atoi(argv[6])) {
+        // Untimed warm-up (argument 6): run the prompt and one token once, then clear the KV cache, so one-time costs
+        // such as GPU shader compilation are not counted in the timed run.
+        if (llama_decode(ctx, llama_batch_get_one(tokens.data(), (int) tokens.size())) != 0) return 1;
+        llama_token w = llama_sampler_sample(smpl, ctx, -1);
+        if (llama_decode(ctx, llama_batch_get_one(&w, 1)) != 0) return 1;
+        llama_memory_clear(llama_get_memory(ctx), true);
+        llama_sampler_reset(smpl);
+    }
     t0 = now_s();
     if (llama_decode(ctx, llama_batch_get_one(tokens.data(), (int) tokens.size())) != 0) { fprintf(stderr, "guest: decode failed\n"); return 1; }
     llama_synchronize(ctx);

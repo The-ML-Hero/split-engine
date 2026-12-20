@@ -100,7 +100,7 @@ sub("    ggml_status status = ggml_backend_graph_compute_async(backends[device],
         if (getenv("SE_CHECK_DEBUG")) fprintf(stderr, "[se_check] graph %ld (%s), %d nodes\\n", se_graph_no, __func__, graph->n_nodes);
         std::string why;
         const auto se_t0 = std::chrono::steady_clock::now();
-        const bool se_ok = se_check_graph(graph, se_buffer_live, &buffers, &why);
+        const bool se_ok = (strcmp(__func__, "graph_recompute") == 0 ? se_check_graph_rerun : se_check_graph)(graph, se_buffer_live, &buffers, &why);
         se_check_ns += (uint64_t) std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - se_t0).count();
         se_check_calls++;
         if (!se_ok) {
@@ -217,4 +217,160 @@ bool rpc_server::graph_compute(const std::vector<uint8_t> & input) {
     }
 """, 1)
 sub("#include <unistd.h>\\n#include \\\"se_check.h\\\"\\n", "#include <unistd.h>\\n#include <random>\\n#include \\\"se_check.h\\\"\\n", 0)
+# R1: the guest never sees a host address. Buffers are named by small handles, and each buffer gets a virtual base
+# (handle << 40). Every tensor description from the guest is translated back to real addresses on entry, and a
+# virtual address that does not fall inside a live buffer becomes null, which every later check rejects.
+# R8: buffers filled from the model file hold weights; once marked, no command and no graph node may write to them.
+sub("bool rpc_server::alloc_buffer(const rpc_msg_alloc_buffer_req & request, rpc_msg_alloc_buffer_rsp & response) {", """static const int SE_VSHIFT = 40;
+static std::unordered_map<uint64_t, ggml_backend_buffer_t> se_h2b;
+static std::unordered_map<ggml_backend_buffer_t, uint64_t> se_b2h;
+static std::unordered_set<ggml_backend_buffer_t> se_weight_bufs;
+static uint64_t se_next_handle = 1;
+uint64_t se_r8_rejections = 0;
+static uint64_t se_handle_new(ggml_backend_buffer_t b) {
+    if (b == nullptr) return 0;
+    const uint64_t h = se_next_handle++;
+    se_h2b[h] = b; se_b2h[b] = h;
+    se_check_epoch++;
+    return h;
+}
+static ggml_backend_buffer_t se_buf_of(uint64_t h) {
+    auto it = se_h2b.find(h);
+    return it == se_h2b.end() ? nullptr : it->second;
+}
+static uint64_t se_vbase_of(ggml_backend_buffer_t b) {
+    auto it = se_b2h.find(b);
+    return it == se_b2h.end() ? 0 : it->second << SE_VSHIFT;
+}
+static void se_handle_drop(ggml_backend_buffer_t b) {
+    auto it = se_b2h.find(b);
+    if (it != se_b2h.end()) { se_h2b.erase(it->second); se_b2h.erase(it); }
+    se_weight_bufs.erase(b);
+    se_check_epoch++;
+}
+static void se_unvirt(rpc_tensor * t) {
+    ggml_backend_buffer_t b = se_buf_of(t->buffer);
+    t->buffer = (uint64_t) (uintptr_t) b;
+    if (t->data != 0) {
+        ggml_backend_buffer_t db = se_buf_of(t->data >> SE_VSHIFT);
+        const uint64_t off = t->data & ((uint64_t(1) << SE_VSHIFT) - 1);
+        t->data = (db && off <= ggml_backend_buffer_get_size(db)) ? (uint64_t) (uintptr_t) ggml_backend_buffer_get_base(db) + off : 0;
+    }
+}
+bool se_is_weight_buffer(const ggml_backend_buffer * b) {
+    return se_weight_bufs.count(const_cast<ggml_backend_buffer_t>(b)) > 0;
+}
+static bool se_write_ok(uint64_t real_buffer, const char * what) {
+    if (getenv("SE_NO_R8") || !se_weight_bufs.count(reinterpret_cast<ggml_backend_buffer_t>(real_buffer))) return true;
+    LOG_ERROR("[se_check] %s into a weight buffer rejected\\n", what);
+    se_r8_rejections++;
+    return false;
+}
+
+bool rpc_server::alloc_buffer(const rpc_msg_alloc_buffer_req & request, rpc_msg_alloc_buffer_rsp & response) {""", 1)
+sub("        response.remote_ptr = reinterpret_cast<uint64_t>(buffer);\n", "        response.remote_ptr = se_handle_new(buffer);\n", 1)
+sub("    ggml_backend_buffer_t buffer = reinterpret_cast<ggml_backend_buffer_t>(request.remote_ptr);\n",
+    "    ggml_backend_buffer_t buffer = se_buf_of(request.remote_ptr);\n", 3)
+sub("    response.base_ptr = reinterpret_cast<uint64_t>(base);\n", "    (void) base;\n    response.base_ptr = se_vbase_of(buffer);\n", 1)
+sub("    ggml_backend_buffer_free(buffer);\n    buffers.erase(buffer);\n", "    se_handle_drop(buffer);\n    ggml_backend_buffer_free(buffer);\n    buffers.erase(buffer);\n", 1)
+sub("    ggml_backend_buffer_clear(buffer, request.value);\n",
+    "    if (!se_write_ok((uint64_t) (uintptr_t) buffer, \"buffer clear\")) return false;\n    ggml_backend_buffer_clear(buffer, request.value);\n", 1)
+sub("    const rpc_tensor * in_tensor = (const rpc_tensor *)header;\n",
+    "    se_unvirt((rpc_tensor *) header);\n    const rpc_tensor * in_tensor = (const rpc_tensor *)header;\n    if (!se_write_ok(in_tensor->buffer, \"set_tensor\")) return false;\n", 1)
+sub("    const rpc_tensor * in_tensor = (const rpc_tensor *)input.data();\n",
+    "    se_unvirt((rpc_tensor *) input.data());\n    const rpc_tensor * in_tensor = (const rpc_tensor *)input.data();\n    if (!se_write_ok(in_tensor->buffer, \"set_tensor_2d\")) return false;\n", 1)
+for fn, fields, write in [("memset_tensor(const rpc_msg_memset_tensor_req & request) {", ["tensor"], "tensor"),
+                          ("set_tensor_hash(const rpc_msg_set_tensor_hash_req & request, rpc_msg_set_tensor_hash_rsp & response)\n{", ["tensor"], "tensor"),
+                          ("init_tensor(const rpc_msg_init_tensor_req & request) {", ["tensor"], None),
+                          ("get_tensor(const rpc_msg_get_tensor_req & request, std::vector<uint8_t> & response) {", ["tensor"], None),
+                          ("get_tensor_2d(const rpc_msg_get_tensor_2d_req & request, std::vector<uint8_t> & response) {", ["tensor"], None)]:
+    body = "".join(f"\n    se_unvirt(const_cast<rpc_tensor *>(&request.{f}));" for f in fields)
+    if write: body += f"\n    if (!se_write_ok(request.{write}.buffer, \"{fn.split('(')[0]}\")) return false;"
+    sub("bool rpc_server::" + fn, "bool rpc_server::" + fn + body, 1)
+# copy_tensor's header appears twice in the generated file by now (our insertions sit before the real one); patch the last.
+cp = "bool rpc_server::copy_tensor(const rpc_msg_copy_tensor_req & request, rpc_msg_copy_tensor_rsp & response) {\n    sync_all_backends();\n"
+assert src.count(cp) == 1, src.count(cp)
+src = src.replace(cp, cp + "    se_unvirt(const_cast<rpc_tensor *>(&request.src));\n    se_unvirt(const_cast<rpc_tensor *>(&request.dst));\n"
+                  "    if (!se_write_ok(request.dst.buffer, \"copy_tensor\")) return false;\n")
+sub("    const rpc_tensor * tensors = (const rpc_tensor *)src;\n",
+    "    for (uint32_t i = 0; i < n_tensors; i++) se_unvirt(const_cast<rpc_tensor *>((const rpc_tensor *) src) + i);\n    const rpc_tensor * tensors = (const rpc_tensor *)src;\n", 1)
+sub("    req_t req;\n    memcpy(&req, input.data(), sizeof(req));\n",
+    "    req_t req;\n    memcpy(&req, input.data(), sizeof(req));\n    se_unvirt(&req.tensor);\n", 1)
+sub("    const uint64_t size = req.size;\n", "    if (se_weight_bufs.insert(tensor->buffer).second) se_check_epoch++;   // R8: this buffer now holds weights\n    const uint64_t size = req.size;\n", 1)
+# Diagnosis only: with SE_CMD_TIMES, report time spent per RPC command (graph compute is asynchronous, so its cost
+# appears in the next command that synchronizes).
+sub('        LOG_DBG2("[%s] %s\\n", __func__, rpc_cmd_name((enum rpc_cmd)cmd));\n        switch (cmd) {',
+    '        LOG_DBG2("[%s] %s\\n", __func__, rpc_cmd_name((enum rpc_cmd)cmd));\n        se_cmd_timer se_ct{cmd, std::chrono::steady_clock::now()};\n        switch (cmd) {', 1)
+sub("static void rpc_serve_client(", """static double se_cmd_s[256]; static uint64_t se_cmd_n[256];
+struct se_cmd_timer {
+    uint8_t c; std::chrono::steady_clock::time_point t;
+    ~se_cmd_timer() { se_cmd_s[c] += std::chrono::duration<double>(std::chrono::steady_clock::now() - t).count(); se_cmd_n[c]++; }
+};
+void se_print_cmd_times() {
+    if (!getenv("SE_CMD_TIMES")) return;
+    for (int i = 0; i < 256; i++) if (se_cmd_n[i]) fprintf(stderr, "[cmd] %-16s n=%-6llu %.3f s\\n", rpc_cmd_name((enum rpc_cmd) i), (unsigned long long) se_cmd_n[i], se_cmd_s[i]);
+}
+
+static void rpc_serve_client(""", 1)
+# Shadow copies of small guest uploads (see se_check.h), so device-resident row indices can be checked without a
+# device read-back. Every other write path drops overlapping copies.
+sub("bool rpc_server::alloc_buffer(const rpc_msg_alloc_buffer_req & request, rpc_msg_alloc_buffer_rsp & response) {", """struct se_shadow_t { const ggml_backend_buffer * buf; uint64_t lo; std::vector<uint8_t> bytes; };
+static std::vector<se_shadow_t> se_shadows;
+void se_shadow_invalidate(const ggml_backend_buffer * b, unsigned long long lo, unsigned long long hi) {
+    for (size_t i = 0; i < se_shadows.size(); ) {
+        const se_shadow_t & s = se_shadows[i];
+        if (s.buf == b && s.lo < hi && lo < s.lo + s.bytes.size()) { se_shadows[i] = std::move(se_shadows.back()); se_shadows.pop_back(); }
+        else i++;
+    }
+}
+static void se_shadow_put(const ggml_backend_buffer * b, uint64_t lo, const uint8_t * p, size_t n) {
+    se_shadow_invalidate(b, lo, lo + n);
+    if (n > (1u << 20) || getenv("SE_NO_SHADOW")) return;
+    if (se_shadows.size() >= 512) se_shadows.clear();
+    se_shadows.push_back({b, lo, std::vector<uint8_t>(p, p + n)});
+}
+const unsigned char * se_shadow_find(const ggml_backend_buffer * b, unsigned long long addr, unsigned long long size) {
+    for (const auto & s : se_shadows)
+        if (s.buf == b && s.lo <= addr && size <= s.bytes.size() && addr - s.lo <= s.bytes.size() - size) return s.bytes.data() + (addr - s.lo);
+    return nullptr;
+}
+
+bool rpc_server::alloc_buffer(const rpc_msg_alloc_buffer_req & request, rpc_msg_alloc_buffer_rsp & response) {""", 1)
+# set_tensor: remember small uploads (the streamed data sits in set_tensor_buf when it fits one chunk), drop on others
+sub("""    for (size_t done = 0; done < size; ) {
+        const size_t n = std::min(size - done, chunk_size);
+        if (!sock->recv_data(set_tensor_buf.data(), n)) {
+            return false;
+        }
+        ggml_backend_tensor_set(tensor, set_tensor_buf.data(), offset + done, n);
+        done += n;
+    }
+    return true;""", """    for (size_t done = 0; done < size; ) {
+        const size_t n = std::min(size - done, chunk_size);
+        if (!sock->recv_data(set_tensor_buf.data(), n)) {
+            return false;
+        }
+        ggml_backend_tensor_set(tensor, set_tensor_buf.data(), offset + done, n);
+        done += n;
+    }
+    if (size <= chunk_size) se_shadow_put(tensor->buffer, in_tensor->data + offset, set_tensor_buf.data(), size);
+    else se_shadow_invalidate(tensor->buffer, in_tensor->data + offset, in_tensor->data + offset + size);
+    return true;""", 1)
+sub("        ggml_backend_tensor_set(tensor, data.data(), offset, size);\n        return true;\n",
+    "        ggml_backend_tensor_set(tensor, data.data(), offset, size);\n        se_shadow_invalidate(tensor->buffer, in_tensor->data + offset, in_tensor->data + offset + size);\n        return true;\n", 1)
+sub("    ggml_backend_buffer_clear(buffer, request.value);\n", "    se_shadow_invalidate(buffer, 0, ~0ull);\n    ggml_backend_buffer_clear(buffer, request.value);\n", 1)
+sub("    se_handle_drop(buffer);\n", "    se_handle_drop(buffer);\n    se_shadow_invalidate(buffer, 0, ~0ull);\n", 1)
+sub("    ggml_backend_tensor_memset(tensor, request.value, request.offset, request.size);\n",
+    "    se_shadow_invalidate(tensor->buffer, 0, ~0ull);\n    ggml_backend_tensor_memset(tensor, request.value, request.offset, request.size);\n", 1)
+sub("        ggml_backend_tensor_set(tensor, set_tensor_buf.data(), done, n);\n",
+    "        se_shadow_invalidate(tensor->buffer, 0, ~0ull);\n        ggml_backend_tensor_set(tensor, set_tensor_buf.data(), done, n);\n", 1)
+sub("    ggml_backend_tensor_set_2d(tensor, data, offset, size, n_copies, stride, size);\n",
+    "    se_shadow_invalidate(tensor->buffer, 0, ~0ull);\n    ggml_backend_tensor_set_2d(tensor, data, offset, size, n_copies, stride, size);\n", 1)
+sub("    ggml_backend_tensor_set(tensor, cached_file.data(), request.offset, size);\n",
+    "    se_shadow_invalidate(tensor->buffer, 0, ~0ull);\n    ggml_backend_tensor_set(tensor, cached_file.data(), request.offset, size);\n", 1)
+sub("        buffer->iface.init_tensor(buffer, tensor);\n", "        se_shadow_invalidate(buffer, 0, ~0ull);\n        buffer->iface.init_tensor(buffer, tensor);\n", 1)
+sub("    response.result = ggml_backend_buffer_copy_tensor(src, dst);\n",
+    "    se_shadow_invalidate(dst->buffer, 0, ~0ull);\n    response.result = ggml_backend_buffer_copy_tensor(src, dst);\n", 1)
+sub("bool rpc_server::comm_allreduce(const rpc_msg_comm_allreduce_req & request) {\n",
+    "bool rpc_server::comm_allreduce(const rpc_msg_comm_allreduce_req & request) {\n    se_shadows.clear();\n", 1)
 pathlib.Path(sys.argv[2]).write_text("// GENERATED by patches/make_host_rpc.py from upstream ggml-rpc.cpp. Do not edit.\n#include <unistd.h>\n#include <random>\n#include <sys/wait.h>\n#include <csignal>\n#include \"se_check.h\"\n" + src)

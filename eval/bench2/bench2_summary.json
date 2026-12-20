@@ -1,0 +1,272 @@
+{
+ "qwen2.5-0.5b-instruct-q4_k_m": {
+  "cpu/native": {
+   "gen": 82.655,
+   "prompt": 440.285,
+   "pss_mb": 563.10791015625,
+   "client_pss_mb": 563.10791015625,
+   "n": 6,
+   "outputs_identical_to_native": true
+  },
+  "cpu/wasm-split": {
+   "gen": 76.33500000000001,
+   "prompt": 435.355,
+   "pss_mb": 772.2861328125,
+   "client_pss_mb": 772.2861328125,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -7.6462403968301835,
+   "gen_ci": [
+    -11.322763842877414,
+    4.537869062901145
+   ],
+   "prompt_pct": -1.1197292662707081,
+   "prompt_ci": [
+    -18.185961262198436,
+    20.932164665808163
+   ]
+  },
+  "cpu/proc-split": {
+   "gen": 74.59,
+   "prompt": 422.315,
+   "pss_mb": 650.66748046875,
+   "client_pss_mb": 193.13330078125,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -9.757425443106882,
+   "gen_ci": [
+    -15.982094247171986,
+    2.021822849807431
+   ],
+   "prompt_pct": -4.081447244398517,
+   "prompt_ci": [
+    -22.568022470464633,
+    18.059828943979838
+   ]
+  },
+  "gpu/native": {
+   "gen": 241.45,
+   "prompt": 5394.21,
+   "pss_mb": 616.892578125,
+   "client_pss_mb": 616.892578125,
+   "n": 6,
+   "outputs_identical_to_native": true
+  },
+  "gpu/wasm-split": {
+   "gen": 220.905,
+   "prompt": 4786.705,
+   "pss_mb": 380.26806640625,
+   "client_pss_mb": 380.26806640625,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -8.509008076206248,
+   "gen_ci": [
+    -11.174726089463704,
+    -6.335310957142271
+   ],
+   "prompt_pct": -11.262168139542217,
+   "prompt_ci": [
+    -48.61090755276697,
+    95.1460736640629
+   ]
+  },
+  "gpu/proc-split": {
+   "gen": 208.365,
+   "prompt": 6318.1849999999995,
+   "pss_mb": 305.09912109375,
+   "client_pss_mb": 192.92138671875,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -13.702629944087796,
+   "gen_ci": [
+    -16.34607463547244,
+    -11.896468005151274
+   ],
+   "prompt_pct": 17.129014257880204,
+   "prompt_ci": [
+    -0.42569021967465703,
+    157.71278469002604
+   ]
+  }
+ },
+ "qwen2.5-1.5b-instruct-q4_k_m": {
+  "cpu/native": {
+   "gen": 33.04,
+   "prompt": 184.69,
+   "pss_mb": 1191.830078125,
+   "client_pss_mb": 1191.830078125,
+   "n": 6,
+   "outputs_identical_to_native": true
+  },
+  "cpu/wasm-split": {
+   "gen": 31.744999999999997,
+   "prompt": 177.885,
+   "pss_mb": 1412.16748046875,
+   "client_pss_mb": 1412.16748046875,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -3.919491525423735,
+   "gen_ci": [
+    -16.303083187899936,
+    3.306551297898652
+   ],
+   "prompt_pct": -3.6845524933672658,
+   "prompt_ci": [
+    -16.246498599439775,
+    3.8267310066210314
+   ]
+  },
+  "cpu/proc-split": {
+   "gen": 32.665,
+   "prompt": 153.39499999999998,
+   "pss_mb": 1284.9814453125,
+   "client_pss_mb": 237.60986328125,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -1.134987893462469,
+   "gen_ci": [
+    -14.550810014727544,
+    2.8173374613003066
+   ],
+   "prompt_pct": -16.944609886837412,
+   "prompt_ci": [
+    -41.52824827887663,
+    0.28426011153825925
+   ]
+  },
+  "gpu/native": {
+   "gen": 162.44,
+   "prompt": 3004.62,
+   "pss_mb": 1204.80126953125,
+   "client_pss_mb": 1204.80126953125,
+   "n": 6,
+   "outputs_identical_to_native": true
+  },
+  "gpu/wasm-split": {
+   "gen": 153.405,
+   "prompt": 2536.775,
+   "pss_mb": 372.013671875,
+   "client_pss_mb": 372.013671875,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -5.562053681359269,
+   "gen_ci": [
+    -7.219365895458429,
+    -4.3977415307402845
+   ],
+   "prompt_pct": -15.570854217837859,
+   "prompt_ci": [
+    -17.43980936025188,
+    2.034571612626146
+   ]
+  },
+  "gpu/proc-split": {
+   "gen": 145.855,
+   "prompt": 3029.7349999999997,
+   "pss_mb": 342.72705078125,
+   "client_pss_mb": 237.4580078125,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -10.209923664122144,
+   "gen_ci": [
+    -11.274300688646477,
+    -8.497490589711433
+   ],
+   "prompt_pct": 0.8358794123715985,
+   "prompt_ci": [
+    -9.631334411672688,
+    14.941414585937585
+   ]
+  }
+ },
+ "qwen2.5-3b-instruct-q4_k_m": {
+  "cpu/native": {
+   "gen": 18.945,
+   "prompt": 77.285,
+   "pss_mb": 2154.806640625,
+   "client_pss_mb": 2154.806640625,
+   "n": 6,
+   "outputs_identical_to_native": true
+  },
+  "cpu/wasm-split": {
+   "gen": 18.310000000000002,
+   "prompt": 71.50999999999999,
+   "pss_mb": 2376.6630859375,
+   "client_pss_mb": 2376.6630859375,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -3.351807864871992,
+   "gen_ci": [
+    -11.05832673528635,
+    5.103448275862066
+   ],
+   "prompt_pct": -7.472342627935569,
+   "prompt_ci": [
+    -26.149530430540324,
+    9.545240814133127
+   ]
+  },
+  "cpu/proc-split": {
+   "gen": 18.495,
+   "prompt": 79.33,
+   "pss_mb": 2252.30322265625,
+   "client_pss_mb": 298.35546875,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -2.375296912114011,
+   "gen_ci": [
+    -6.164383561643827,
+    3.620544484984589
+   ],
+   "prompt_pct": 2.6460503331823704,
+   "prompt_ci": [
+    -10.414827890556055,
+    10.4990931685363
+   ]
+  },
+  "gpu/native": {
+   "gen": 90.99000000000001,
+   "prompt": 1638.685,
+   "pss_mb": 2151.5400390625,
+   "client_pss_mb": 2151.5400390625,
+   "n": 6,
+   "outputs_identical_to_native": true
+  },
+  "gpu/wasm-split": {
+   "gen": 84.265,
+   "prompt": 1690.52,
+   "pss_mb": 381.30810546875,
+   "client_pss_mb": 381.30810546875,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -7.390922079349382,
+   "gen_ci": [
+    -10.21741517514,
+    -5.056334157735631
+   ],
+   "prompt_pct": 3.163207083728725,
+   "prompt_ci": [
+    -22.292736030359794,
+    25.400657965499462
+   ]
+  },
+  "gpu/proc-split": {
+   "gen": 83.31,
+   "prompt": 1654.8200000000002,
+   "pss_mb": 406.09423828125,
+   "client_pss_mb": 298.35302734375,
+   "n": 6,
+   "outputs_identical_to_native": true,
+   "gen_pct": -8.440487965710519,
+   "gen_ci": [
+    -9.841008771929838,
+    -7.3130558910727945
+   ],
+   "prompt_pct": 0.9846309693443356,
+   "prompt_ci": [
+    -20.450925802098396,
+    20.66211950938177
+   ]
+  }
+ }
+}

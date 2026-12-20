@@ -1,0 +1,800 @@
+{
+ "qwen2.5-0.5b-instruct-q4_k_m": {
+  "cpu/native": [
+   {
+    "prompt_tps": 513.17,
+    "gen_tps": 82.4,
+    "peak_pss_mb": 568.14453125,
+    "client_pss_mb": 568.14453125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 496.18,
+    "gen_tps": 84.53,
+    "peak_pss_mb": 568.15625,
+    "client_pss_mb": 568.15625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 428.39,
+    "gen_tps": 68.66,
+    "peak_pss_mb": 568.2236328125,
+    "client_pss_mb": 568.2236328125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 436.6,
+    "gen_tps": 82.91,
+    "peak_pss_mb": 553.9892578125,
+    "client_pss_mb": 553.9892578125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 443.97,
+    "gen_tps": 84.52,
+    "peak_pss_mb": 558.0712890625,
+    "client_pss_mb": 558.0712890625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 293.8,
+    "gen_tps": 77.9,
+    "peak_pss_mb": 553.9599609375,
+    "client_pss_mb": 553.9599609375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "cpu/wasm-split": [
+   {
+    "prompt_tps": 499.03,
+    "gen_tps": 77.45,
+    "peak_pss_mb": 774.9736328125,
+    "client_pss_mb": 774.9736328125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 473.39,
+    "gen_tps": 84.5,
+    "peak_pss_mb": 769.5986328125,
+    "client_pss_mb": 769.5986328125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 436.68,
+    "gen_tps": 74.68,
+    "peak_pss_mb": 768.2509765625,
+    "client_pss_mb": 768.2509765625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 391.76,
+    "gen_tps": 75.22,
+    "peak_pss_mb": 777.4287109375,
+    "client_pss_mb": 777.4287109375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 372.32,
+    "gen_tps": 74.65,
+    "peak_pss_mb": 775.6376953125,
+    "client_pss_mb": 775.6376953125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 434.03,
+    "gen_tps": 78.37,
+    "peak_pss_mb": 769.2255859375,
+    "client_pss_mb": 769.2255859375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "cpu/proc-split": [
+   {
+    "prompt_tps": 493.17,
+    "gen_tps": 81.14,
+    "peak_pss_mb": 649.3232421875,
+    "client_pss_mb": 192.9091796875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 416.75,
+    "gen_tps": 72.68,
+    "peak_pss_mb": 650.7919921875,
+    "client_pss_mb": 193.171875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 427.88,
+    "gen_tps": 70.66,
+    "peak_pss_mb": 653.2353515625,
+    "client_pss_mb": 193.107421875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 443.13,
+    "gen_tps": 76.5,
+    "peak_pss_mb": 650.9365234375,
+    "client_pss_mb": 193.1591796875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 305.52,
+    "gen_tps": 68.23,
+    "peak_pss_mb": 650.37109375,
+    "client_pss_mb": 192.859375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 385.52,
+    "gen_tps": 77.81,
+    "peak_pss_mb": 650.54296875,
+    "client_pss_mb": 193.19921875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "gpu/native": [
+   {
+    "prompt_tps": 795.71,
+    "gen_tps": 242.78,
+    "peak_pss_mb": 616.5126953125,
+    "client_pss_mb": 616.5126953125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 5428.63,
+    "gen_tps": 238.27,
+    "peak_pss_mb": 616.9560546875,
+    "client_pss_mb": 616.9560546875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 4031.47,
+    "gen_tps": 241.87,
+    "peak_pss_mb": 617.1015625,
+    "client_pss_mb": 617.1015625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 5402.99,
+    "gen_tps": 243.41,
+    "peak_pss_mb": 616.8291015625,
+    "client_pss_mb": 616.8291015625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 5390.21,
+    "gen_tps": 235.4,
+    "peak_pss_mb": 616.95703125,
+    "client_pss_mb": 616.95703125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 5398.21,
+    "gen_tps": 241.03,
+    "peak_pss_mb": 616.533203125,
+    "client_pss_mb": 616.533203125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "gpu/wasm-split": [
+   {
+    "prompt_tps": 1152.56,
+    "gen_tps": 221.88,
+    "peak_pss_mb": 622.5830078125,
+    "client_pss_mb": 622.5830078125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 4387.4,
+    "gen_tps": 225.76,
+    "peak_pss_mb": 389.609375,
+    "client_pss_mb": 389.609375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 6174.92,
+    "gen_tps": 219.93,
+    "peak_pss_mb": 383.0126953125,
+    "client_pss_mb": 383.0126953125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 4533.97,
+    "gen_tps": 222.68,
+    "peak_pss_mb": 377.5234375,
+    "client_pss_mb": 377.5234375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 5039.44,
+    "gen_tps": 215.98,
+    "peak_pss_mb": 375.9912109375,
+    "client_pss_mb": 375.9912109375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 6035.79,
+    "gen_tps": 211.37,
+    "peak_pss_mb": 377.2587890625,
+    "client_pss_mb": 377.2587890625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "gpu/proc-split": [
+   {
+    "prompt_tps": 4539.85,
+    "gen_tps": 208.07,
+    "peak_pss_mb": 452.2392578125,
+    "client_pss_mb": 192.978515625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 6439.38,
+    "gen_tps": 208.66,
+    "peak_pss_mb": 305.06640625,
+    "client_pss_mb": 192.8642578125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 5881.7,
+    "gen_tps": 209.82,
+    "peak_pss_mb": 304.859375,
+    "client_pss_mb": 192.85546875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 6416.24,
+    "gen_tps": 212.09,
+    "peak_pss_mb": 305.158203125,
+    "client_pss_mb": 193.119140625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 6494.44,
+    "gen_tps": 204.71,
+    "peak_pss_mb": 305.1318359375,
+    "client_pss_mb": 193.125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 6220.13,
+    "gen_tps": 198.12,
+    "peak_pss_mb": 304.5380859375,
+    "client_pss_mb": 192.8076171875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ]
+ },
+ "qwen2.5-1.5b-instruct-q4_k_m": {
+  "cpu/native": [
+   {
+    "prompt_tps": 183.02,
+    "gen_tps": 35.29,
+    "peak_pss_mb": 1191.8623046875,
+    "client_pss_mb": 1191.8623046875,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 203.49,
+    "gen_tps": 35.87,
+    "peak_pss_mb": 1191.7978515625,
+    "client_pss_mb": 1191.7978515625,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 192.74,
+    "gen_tps": 33.47,
+    "peak_pss_mb": 1191.96875,
+    "client_pss_mb": 1191.96875,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 186.36,
+    "gen_tps": 32.61,
+    "peak_pss_mb": 1191.92578125,
+    "client_pss_mb": 1191.92578125,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 173.42,
+    "gen_tps": 32.42,
+    "peak_pss_mb": 1191.517578125,
+    "client_pss_mb": 1191.517578125,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 181.1,
+    "gen_tps": 32.3,
+    "peak_pss_mb": 1191.6845703125,
+    "client_pss_mb": 1191.6845703125,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   }
+  ],
+  "cpu/wasm-split": [
+   {
+    "prompt_tps": 139.51,
+    "gen_tps": 26.14,
+    "peak_pss_mb": 1411.5712890625,
+    "client_pss_mb": 1411.5712890625,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 187.78,
+    "gen_tps": 35.26,
+    "peak_pss_mb": 1405.6796875,
+    "client_pss_mb": 1405.6796875,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 190.29,
+    "gen_tps": 31.41,
+    "peak_pss_mb": 1413.8271484375,
+    "client_pss_mb": 1413.8271484375,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 170.43,
+    "gen_tps": 33.43,
+    "peak_pss_mb": 1406.3818359375,
+    "client_pss_mb": 1406.3818359375,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 182.3,
+    "gen_tps": 32.08,
+    "peak_pss_mb": 1412.763671875,
+    "client_pss_mb": 1412.763671875,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 173.47,
+    "gen_tps": 29.97,
+    "peak_pss_mb": 1420.912109375,
+    "client_pss_mb": 1420.912109375,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   }
+  ],
+  "cpu/proc-split": [
+   {
+    "prompt_tps": 141.54,
+    "gen_tps": 25.67,
+    "peak_pss_mb": 1289.765625,
+    "client_pss_mb": 237.6728515625,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 194.36,
+    "gen_tps": 33.45,
+    "peak_pss_mb": 1290.2109375,
+    "client_pss_mb": 237.5185546875,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 165.25,
+    "gen_tps": 33.44,
+    "peak_pss_mb": 1283.8623046875,
+    "client_pss_mb": 237.6435546875,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 92.67,
+    "gen_tps": 31.62,
+    "peak_pss_mb": 1283.9033203125,
+    "client_pss_mb": 237.6171875,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 121.36,
+    "gen_tps": 32.35,
+    "peak_pss_mb": 1285.8193359375,
+    "client_pss_mb": 237.41015625,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   },
+   {
+    "prompt_tps": 176.07,
+    "gen_tps": 32.98,
+    "peak_pss_mb": 1284.1435546875,
+    "client_pss_mb": 237.6025390625,
+    "output": " 1. A lighthouse keeper named Jack had been working at the lighthouse for many y"
+   }
+  ],
+  "gpu/native": [
+   {
+    "prompt_tps": 3015.34,
+    "gen_tps": 162.21,
+    "peak_pss_mb": 1210.748046875,
+    "client_pss_mb": 1210.748046875,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 2995.06,
+    "gen_tps": 164.09,
+    "peak_pss_mb": 1211.8203125,
+    "client_pss_mb": 1211.8203125,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 2980.48,
+    "gen_tps": 159.4,
+    "peak_pss_mb": 1204.6875,
+    "client_pss_mb": 1204.6875,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 3026.57,
+    "gen_tps": 162.67,
+    "peak_pss_mb": 1204.7587890625,
+    "client_pss_mb": 1204.7587890625,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 3014.18,
+    "gen_tps": 164.56,
+    "peak_pss_mb": 1204.8125,
+    "client_pss_mb": 1204.8125,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 2291.31,
+    "gen_tps": 161.92,
+    "peak_pss_mb": 1204.7900390625,
+    "client_pss_mb": 1204.7900390625,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   }
+  ],
+  "gpu/wasm-split": [
+   {
+    "prompt_tps": 3041.12,
+    "gen_tps": 152.73,
+    "peak_pss_mb": 553.783203125,
+    "client_pss_mb": 553.783203125,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 3022.57,
+    "gen_tps": 154.41,
+    "peak_pss_mb": 365.8662109375,
+    "client_pss_mb": 365.8662109375,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 2497.12,
+    "gen_tps": 151.12,
+    "peak_pss_mb": 351.7763671875,
+    "client_pss_mb": 351.7763671875,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 2562.96,
+    "gen_tps": 154.67,
+    "peak_pss_mb": 375.6591796875,
+    "client_pss_mb": 375.6591796875,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 2464.12,
+    "gen_tps": 152.05,
+    "peak_pss_mb": 370.4609375,
+    "client_pss_mb": 370.4609375,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 2510.59,
+    "gen_tps": 154.08,
+    "peak_pss_mb": 373.56640625,
+    "client_pss_mb": 373.56640625,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   }
+  ],
+  "gpu/proc-split": [
+   {
+    "prompt_tps": 3064.56,
+    "gen_tps": 145.16,
+    "peak_pss_mb": 359.0244140625,
+    "client_pss_mb": 237.46484375,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 2651.01,
+    "gen_tps": 148.52,
+    "peak_pss_mb": 348.9013671875,
+    "client_pss_mb": 237.6591796875,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 3047.46,
+    "gen_tps": 145.92,
+    "peak_pss_mb": 342.740234375,
+    "client_pss_mb": 237.4755859375,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 3027.68,
+    "gen_tps": 145.59,
+    "peak_pss_mb": 342.7138671875,
+    "client_pss_mb": 237.40234375,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 2779.46,
+    "gen_tps": 148.24,
+    "peak_pss_mb": 342.64453125,
+    "client_pss_mb": 237.451171875,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   },
+   {
+    "prompt_tps": 3031.79,
+    "gen_tps": 145.79,
+    "peak_pss_mb": 342.4921875,
+    "client_pss_mb": 237.3984375,
+    "output": " 1. A lighthouse keeper named Jack had been living on the island for years. He h"
+   }
+  ]
+ },
+ "qwen2.5-3b-instruct-q4_k_m": {
+  "cpu/native": [
+   {
+    "prompt_tps": 86.79,
+    "gen_tps": 19.31,
+    "peak_pss_mb": 2156.7587890625,
+    "client_pss_mb": 2156.7587890625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 84.67,
+    "gen_tps": 18.91,
+    "peak_pss_mb": 2154.654296875,
+    "client_pss_mb": 2154.654296875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 75.26,
+    "gen_tps": 17.34,
+    "peak_pss_mb": 2154.8603515625,
+    "client_pss_mb": 2154.8603515625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 75.11,
+    "gen_tps": 18.29,
+    "peak_pss_mb": 2154.896484375,
+    "client_pss_mb": 2154.896484375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 73.76,
+    "gen_tps": 18.98,
+    "peak_pss_mb": 2154.7529296875,
+    "client_pss_mb": 2154.7529296875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 79.31,
+    "gen_tps": 19.52,
+    "peak_pss_mb": 2154.6962890625,
+    "client_pss_mb": 2154.6962890625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "cpu/wasm-split": [
+   {
+    "prompt_tps": 82.31,
+    "gen_tps": 19.05,
+    "peak_pss_mb": 2378.9306640625,
+    "client_pss_mb": 2378.9306640625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 85.34,
+    "gen_tps": 17.57,
+    "peak_pss_mb": 2392.1494140625,
+    "client_pss_mb": 2392.1494140625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 77.74,
+    "gen_tps": 19.13,
+    "peak_pss_mb": 2373.8095703125,
+    "client_pss_mb": 2373.8095703125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 60.55,
+    "gen_tps": 17.29,
+    "peak_pss_mb": 2362.5341796875,
+    "client_pss_mb": 2362.5341796875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 59.51,
+    "gen_tps": 16.41,
+    "peak_pss_mb": 2374.3955078125,
+    "client_pss_mb": 2374.3955078125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 65.28,
+    "gen_tps": 19.84,
+    "peak_pss_mb": 2379.349609375,
+    "client_pss_mb": 2379.349609375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "cpu/proc-split": [
+   {
+    "prompt_tps": 87.82,
+    "gen_tps": 18.46,
+    "peak_pss_mb": 2249.7998046875,
+    "client_pss_mb": 298.525390625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 76.89,
+    "gen_tps": 18.53,
+    "peak_pss_mb": 2256.51171875,
+    "client_pss_mb": 298.3623046875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 82.25,
+    "gen_tps": 19.17,
+    "peak_pss_mb": 2253.6416015625,
+    "client_pss_mb": 298.3486328125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 65.21,
+    "gen_tps": 17.23,
+    "peak_pss_mb": 2252.208984375,
+    "client_pss_mb": 298.4130859375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 79.88,
+    "gen_tps": 18.71,
+    "peak_pss_mb": 2252.1201171875,
+    "client_pss_mb": 298.3359375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 78.78,
+    "gen_tps": 18.39,
+    "peak_pss_mb": 2252.3974609375,
+    "client_pss_mb": 298.3330078125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "gpu/native": [
+   {
+    "prompt_tps": 1464.51,
+    "gen_tps": 91.36,
+    "peak_pss_mb": 2146.8447265625,
+    "client_pss_mb": 2146.8447265625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1637.31,
+    "gen_tps": 92.39,
+    "peak_pss_mb": 2148.91796875,
+    "client_pss_mb": 2148.91796875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1644.28,
+    "gen_tps": 91.2,
+    "peak_pss_mb": 2151.51953125,
+    "client_pss_mb": 2151.51953125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1640.06,
+    "gen_tps": 90.78,
+    "peak_pss_mb": 2151.9814453125,
+    "client_pss_mb": 2151.9814453125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1231.68,
+    "gen_tps": 90.42,
+    "peak_pss_mb": 2151.560546875,
+    "client_pss_mb": 2151.560546875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1645.06,
+    "gen_tps": 90.75,
+    "peak_pss_mb": 2152.189453125,
+    "client_pss_mb": 2152.189453125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "gpu/wasm-split": [
+   {
+    "prompt_tps": 1703.66,
+    "gen_tps": 85.38,
+    "peak_pss_mb": 565.9580078125,
+    "client_pss_mb": 565.9580078125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1690.42,
+    "gen_tps": 86.7,
+    "peak_pss_mb": 375.654296875,
+    "client_pss_mb": 375.654296875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1690.62,
+    "gen_tps": 86.05,
+    "peak_pss_mb": 383.8486328125,
+    "client_pss_mb": 383.8486328125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1890.3,
+    "gen_tps": 83.09,
+    "peak_pss_mb": 378.767578125,
+    "client_pss_mb": 378.767578125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 865.03,
+    "gen_tps": 80.44,
+    "peak_pss_mb": 377.6591796875,
+    "client_pss_mb": 377.6591796875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1666.78,
+    "gen_tps": 83.15,
+    "peak_pss_mb": 387.900390625,
+    "client_pss_mb": 387.900390625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ],
+  "gpu/proc-split": [
+   {
+    "prompt_tps": 1708.16,
+    "gen_tps": 84.87,
+    "peak_pss_mb": 403.7041015625,
+    "client_pss_mb": 298.3251953125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1683.0,
+    "gen_tps": 83.95,
+    "peak_pss_mb": 403.8134765625,
+    "client_pss_mb": 298.36328125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1308.63,
+    "gen_tps": 83.08,
+    "peak_pss_mb": 406.0361328125,
+    "client_pss_mb": 298.4091796875,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1626.64,
+    "gen_tps": 83.27,
+    "peak_pss_mb": 406.78515625,
+    "client_pss_mb": 298.7548828125,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1272.8,
+    "gen_tps": 83.35,
+    "peak_pss_mb": 406.15234375,
+    "client_pss_mb": 298.3427734375,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   },
+   {
+    "prompt_tps": 1697.17,
+    "gen_tps": 81.18,
+    "peak_pss_mb": 407.150390625,
+    "client_pss_mb": 298.3369140625,
+    "output": "  Write a short story about a lighthouse keeper who finds a message in a bottle."
+   }
+  ]
+ }
+}
