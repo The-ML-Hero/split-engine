@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Two-column submission-formatted render of the split-engine paper. Numbers read from eval/*summary.json.
+# SUPERSEDED: the submission is now paper/latex/paper.tex (built with tectonic). Kept for history; its output is stale.
 import json, pathlib
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
