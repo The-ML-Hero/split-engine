@@ -1,6 +1,12 @@
 # Containment evaluation (M6) — results and scope
 
-Updated 19 Dec 2026. Honest about what was and was not tested.
+Updated 20 Dec 2026. Honest about what was and was not tested.
+
+> **Note on the harness.** The methodology and results are documented here, together with the public advisory texts
+> (`advisories/`) and the public upstream fix diffs (`fixes/`). The scripts that re-inject a bug and craft a
+> crash-triggering input are kept out of this public repository; they are available on request for review. This keeps the
+> repo from shipping ready-to-run crash tooling for a widely deployed engine, while leaving the method fully reproducible
+> from the cited advisories and fix commits.
 
 ## Two separate attack surfaces
 
@@ -30,21 +36,33 @@ The 8 model-file advisories (GGUF parser, vocabulary, tokenizer) are in code tha
 WebAssembly sandbox. WebAssembly confines every load and store to the guest's own linear memory; the host's memory is
 not addressable from guest code. So a memory-safety fault in a parser corrupts at most the sandbox, never the host.
 
-We demonstrate this with bug re-injection rather than by reconstructing working exploits. For the GGUF integer-overflow
-family (CVE-2025-53630 / CVE-2026-33298), we removed the guard its fix added (`eval/attacks/reinject.py`, reversible to
-the `se-baseline` tag) and ran a malformed GGUF (`eval/attacks/craft_gguf.py`) three ways:
+We studied this with reversible bug re-injection (`eval/attacks/reinject.py`, restores to the `se-baseline` git tag)
+across five model-file families: tensor byte-size overflow (CVE-2025-53630 / CVE-2026-33298), total-size accumulation
+overflow (CVE-2026-27940), tensor/kv count overflow, non-monotonic tensor offset, and the tokenizer int32 guard
+(CVE-2025-52566). For each we removed the guard its fix added and ran a crafted input three ways: patched native,
+vulnerable native under AddressSanitizer, and the vulnerable parser in the sandbox with the host under AddressSanitizer
+(`eval/attacks/run_families.sh`, `eval/attacks/craft_gguf.py`).
 
-| Configuration | Outcome |
-|---|---|
-| Patched engine (control) | Rejected cleanly by the guard |
-| Vulnerable native engine, AddressSanitizer | A downstream file-bounds check stopped the input before corruption |
-| Vulnerable parser in the sandbox, host under AddressSanitizer | Guest faulted; **host process survived, 0 host memory errors** |
+**Finding: the modern engine has defense-in-depth, so removing a single re-injected guard does not reproduce memory
+corruption through the normal model-load path.** For every crafted family input, all three configurations ended in
+`handled`: the model-loader's own file-bounds check (separate from the parser guard each advisory fixed) rejects the
+malformed metadata before any out-of-bounds access. The host was never corrupted in the split configuration (0 host
+memory errors), but neither was the vulnerable native engine, so these inputs do not give a native-corrupts /
+sandbox-contains contrast. A random-mutation fuzz of a real model file (`eval/attacks/fuzz_modelfile.py`) gave the same
+picture: single-bit flips in the parser region are handled cleanly, because the parser uses a bounds-checked reader.
 
-**Deliberate scope limit.** We did not build working exploits that bypass the engine's other defences. The advisories
-note that at least one of these bugs (CVE-2026-27940) was escalated to a root shell; reconstructing such exploits is not
-necessary for the containment claim and we do not do it. The claim rests on the WebAssembly isolation model plus the
-benign access self-test (`guest/selftest.cpp`: the guest can reach only the model folder, read-only) and the interface
-fuzzing above.
+**What this means, honestly.** Reaching real corruption in the current engine would require defeating all of its layered
+checks at once, which is a full working exploit. One of these bugs (CVE-2026-27940) was escalated to a root shell in its
+advisory. We deliberately do not build such exploits. So the containment of parser faults rests on two things, not on a
+staged native crash:
+
+1. **Architecture.** The parser runs inside WebAssembly, whose memory model makes host memory unaddressable from guest
+   code, so any parser fault is confined to the sandbox by construction.
+2. **The benign access self-test** (`guest/selftest.cpp`): from inside the sandbox only the model folder is reachable,
+   read-only; 8 of 8 attempts to escape are denied.
+
+The strong, measured adversarial result is the graph-interface fuzzing above (827 unsafe to 0): that is the surface our
+design newly exposes, where a compromised sandbox could actually try to reach the host.
 
 ## What is still open
 

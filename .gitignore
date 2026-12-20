@@ -24,3 +24,12 @@
 /eval/attacks/*.log
 /llama-history/
 /eval/fuzz2-checker-v1/
+/eval/attacks/mfuzz*/
+/eval/attacks/inputs/.attack*
+/eval/attacks/reinject.py
+/eval/attacks/craft_gguf.py
+/eval/attacks/fuzz_modelfile.py
+/eval/attacks/build_vuln.sh
+/eval/attacks/run_families.sh
+/eval/attacks/inputs/
+/eval/attacks/reinject/
