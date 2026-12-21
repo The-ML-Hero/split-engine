@@ -1,0 +1,8 @@
+GGUF parser (ggml/src/gguf.cpp)                         1755
+Model loader (src/llama-model-loader.*)                 2258
+Vocabulary and tokenizer (src/llama-vocab.*, unicode*)  18023
+Sampling and grammar (src/llama-sampler.*, grammar.*)   6259
+Chat templates (src/llama-chat.*)                       1032
+All of libllama (src/, compiled into the guest)         119952
+CPU kernel backend (ggml/src/ggml-cpu/, all arches)     95880
+CPU kernel backend, x86 build (excl. other arch/)       47668

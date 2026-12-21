@@ -44,7 +44,7 @@ vulnerable test program used only to measure containment; it is not part of the 
 | `host/` | Trusted side: Wasmtime embedding, in-process pipe, graph checker (`se_check.cpp`) |
 | `patches/` | Scripts that patch upstream llama.cpp and generate the guest and host copies of its RPC code |
 | `eval/` | Benchmarks, operation census, fuzzers, raw results (never edited), analysis scripts |
-| `paper/` | Paper (`paper.pdf`, source in `latex/`: `python3 mkfigs_paper.py && cd latex && tectonic paper.tex`), draft, design notes, progress report |
+| `paper/` | Paper: ACM version `paper.pdf` (source `latex/`) and IEEE version `paper-ieee.pdf` (source `ieee/`, same figures). Build: `python3 mkfigs_paper.py && cd latex && tectonic paper.tex` |
 | `docs/background/` | Literature survey that led to this direction |
 | `PLAN.md` | Milestones, stop conditions, dated log, known gaps |
 
